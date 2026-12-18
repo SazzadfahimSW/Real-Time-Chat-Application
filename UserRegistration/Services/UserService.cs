@@ -7,6 +7,9 @@ namespace UserRegistration.Services
 {
     public class UserService
     {
+        public static readonly Collation CaseInsensitive =
+            new("en", strength: CollationStrength.Secondary);
+
         private readonly IMongoCollection<User> _usersCollection;
 
         public UserService(IOptions<DatabaseSetting> dbSetting)
@@ -18,8 +21,19 @@ namespace UserRegistration.Services
 
         public IMongoCollection<User> Users() => _usersCollection;
 
-        public async Task CreateAsync(User newUser) =>
-            await _usersCollection.InsertOneAsync(newUser);
+        public async Task<bool> TryCreateAsync(User newUser)
+        {
+            try
+            {
+                await _usersCollection.InsertOneAsync(newUser);
+                return true;
+            }
+            catch (MongoWriteException ex)
+                when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+            {
+                return false;
+            }
+        }
 
         public async Task<List<User>> GetAsync() =>
             await _usersCollection.Find(_ => true).ToListAsync();
@@ -33,15 +47,31 @@ namespace UserRegistration.Services
         public async Task RemoveAsync(string id) =>
             await _usersCollection.DeleteOneAsync(x => x.Id == id);
 
+        public User? FindByUserName(string? userName)
+        {
+            if (string.IsNullOrWhiteSpace(userName)) return null;
+
+            return _usersCollection
+                .Find(Builders<User>.Filter.Eq(x => x.UserName, userName), FindCaseInsensitive())
+                .FirstOrDefault();
+        }
+
         public async Task<User?> FindByUserNameAsync(string? userName)
         {
             if (string.IsNullOrWhiteSpace(userName)) return null;
 
-            var lowered = userName.ToLowerInvariant();
-
             return await _usersCollection
-                .Find(x => x.UserName!.ToLower() == lowered)
+                .Find(Builders<User>.Filter.Eq(x => x.UserName, userName), FindCaseInsensitive())
                 .FirstOrDefaultAsync();
+        }
+
+        public User? FindByEmail(string? email)
+        {
+            if (string.IsNullOrWhiteSpace(email)) return null;
+
+            return _usersCollection
+                .Find(Builders<User>.Filter.Eq(x => x.Email, email), FindCaseInsensitive())
+                .FirstOrDefault();
         }
 
         public async Task<User?> ValidateLoginAsync(LoginModel login)
@@ -61,5 +91,8 @@ namespace UserRegistration.Services
 
             return user;
         }
+
+        private static FindOptions FindCaseInsensitive() =>
+            new() { Collation = CaseInsensitive };
     }
 }

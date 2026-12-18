@@ -40,6 +40,7 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(
 builder.Services.AddSingleton<UserService>();
 builder.Services.AddSingleton<JwtService>();
 builder.Services.AddSingleton<RedisCacheService>();
+builder.Services.AddHostedService<MongoIndexInitializer>();
 builder.Services.AddControllers();
 
 builder.Services

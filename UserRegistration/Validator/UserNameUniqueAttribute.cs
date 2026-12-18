@@ -1,26 +1,23 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using MongoDB.Driver;
 using UserRegistration.Services;
 
 namespace UserRegistration.Validator
 {
-    public class UserNameUniqueAttribute:ValidationAttribute
+    public class UserNameUniqueAttribute : ValidationAttribute
     {
-        protected override ValidationResult? IsValid(
-            object value, ValidationContext validationContext)
+        protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
         {
-            UserService? _context = validationContext.GetService(serviceType: typeof(UserService)) as UserService;
-            var entity = _context?.Users().Find(x => x.UserName.ToUpper() == value.ToString().ToUpper()).FirstOrDefault();
-            if (entity != null)
-            {
-                return new ValidationResult(GetErrorMessage(UserName: value.ToString()));
-            }
-            return ValidationResult.Success;
+            if (value is not string userName || string.IsNullOrWhiteSpace(userName))
+                return ValidationResult.Success;
+
+            if (validationContext.GetService(typeof(UserService)) is not UserService userService)
+                throw new InvalidOperationException("UserService is not registered");
+
+            return userService.FindByUserName(userName) is null
+                ? ValidationResult.Success
+                : new ValidationResult(GetErrorMessage(userName));
         }
 
-        public string GetErrorMessage(string UserName)
-        {
-            return $"User Name {UserName} is already in use.";
-        }
+        public string GetErrorMessage(string userName) => $"User Name {userName} is already in use.";
     }
 }

@@ -31,7 +31,8 @@ namespace UserRegistration.Controllers
                 Password = PasswordHash.Create(request.Password)
             };
 
-            await _userService.CreateAsync(user);
+            if (!await _userService.TryCreateAsync(user))
+                return Conflict(new { message = "That username or email is already in use." });
 
             return Ok(new UserResponseDto
             {

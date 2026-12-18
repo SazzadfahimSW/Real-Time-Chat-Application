@@ -1,35 +1,31 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using Microsoft.Extensions.Options;
-using MongoDB.Driver;
-using UserRegistration.Models;
 using UserRegistration.Services;
 
 namespace UserRegistration.Validator
 {
     public class EmailUserUniqueDtoAttribute : ValidationAttribute
     {
-		protected override ValidationResult IsValid(object value, ValidationContext validationContext)
-		{
-			var usernameProperty = validationContext.ObjectType.GetProperty("UserName");
-			var usernameValue = usernameProperty.GetValue(validationContext.ObjectInstance);
+        protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
+        {
+            if (value is not string email || string.IsNullOrWhiteSpace(email))
+                return ValidationResult.Success;
 
+            if (validationContext.GetService(typeof(UserService)) is not UserService userService)
+                throw new InvalidOperationException("UserService is not registered");
 
-			UserService? _context = validationContext.GetService(typeof(UserService)) as UserService;
-			//var entity = _context?.Users().Find(x => x.Email == value.ToString()).FirstOrDefault();
-			var entity = _context?.Users().Find(x => x.Email == value.ToString() && x.UserName != usernameValue).FirstOrDefault();
+            var existing = userService.FindByEmail(email);
 
-			if (entity != null)
-			{
-				return new ValidationResult(GetErrorMessage(value.ToString()));
-			}
+            if (existing is null) return ValidationResult.Success;
 
-			return ValidationResult.Success;
-		}
-#nullable disable
+            var userName = validationContext.ObjectType
+                .GetProperty("UserName")?
+                .GetValue(validationContext.ObjectInstance) as string;
 
-		public string GetErrorMessage(string email)
-		{
-			return $"Email {email} is already in use.";
-		}
-	}
+            return string.Equals(existing.UserName, userName, StringComparison.OrdinalIgnoreCase)
+                ? ValidationResult.Success
+                : new ValidationResult(GetErrorMessage(email));
+        }
+
+        public string GetErrorMessage(string email) => $"Email {email} is already in use.";
+    }
 }

@@ -4,23 +4,21 @@ namespace UserRegistration.Validator
 {
     public class MinimumAgeValidator : ValidationAttribute
     {
-        int _minimumAge;
+        private readonly int _minimumAge;
 
         public MinimumAgeValidator(int minimumAge)
         {
             _minimumAge = minimumAge;
+            ErrorMessage = $"Age must be {minimumAge}+";
         }
 
-        public override bool IsValid(object value)
+        public override bool IsValid(object? value)
         {
-            DateTime date;
-            if (DateTime.TryParse(value.ToString(), out date))
-            {
-                return date.AddYears(_minimumAge) < DateTime.Now;
-            }
+            if (value is null) return false;
 
-            return false;
+            if (!DateTime.TryParse(value.ToString(), out var date)) return false;
+
+            return date.Date.AddYears(_minimumAge) <= DateTime.UtcNow.Date;
         }
-
     }
 }
