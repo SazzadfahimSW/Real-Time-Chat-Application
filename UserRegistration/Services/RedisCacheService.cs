@@ -5,6 +5,8 @@ namespace UserRegistration.Services
 {
     public class RedisCacheService
     {
+        private const string OnlineUserKeyPrefix = "dopamine_onlineUser:";
+
         private readonly IConnectionMultiplexer _connection;
         private readonly UserService _userService;
 
@@ -14,36 +16,35 @@ namespace UserRegistration.Services
             _userService = userService;
         }
 
-        public async Task<List<UserResponseDto>> OnlineUsers()
+        public async Task<List<UserResponseDto>> OnlineUsersAsync()
         {
-            List<UserResponseDto> OnlineUsers = new List<UserResponseDto>();
-            var db = _connection.GetServer("127.0.0.1:6379");
-            RedisKey[]? OnlineUsersList = db.Keys(pattern: "dopamine_onlineUser:*").ToArray();
-            foreach (string UserKey in OnlineUsersList)
-            {
-                var UserName = UserKey?.Split(":")[1];
-                var user = _userService.FindByNameAsync(UserName.ToLower());
-                var userDto = new UserResponseDto();
-                try
-                {
-                    if (user != null)
-                    {
-                        userDto.Id = user.Id;
-                        userDto.UserName = user.UserName;
-                        userDto.DateOfBirth = user.DateOfBirth;
-                        userDto.Email = user.Email;
-                        OnlineUsers.Add(userDto);
-                    }
-                }
-                catch (Exception)
-                {
-                    continue;
-                }
+            var online = new List<UserResponseDto>();
+            var endpoints = _connection.GetEndPoints();
 
+            if (endpoints.Length == 0) return online;
+
+            var server = _connection.GetServer(endpoints[0]);
+
+            foreach (var key in server.Keys(pattern: OnlineUserKeyPrefix + "*"))
+            {
+                var name = key.ToString()[OnlineUserKeyPrefix.Length..];
+
+                if (string.IsNullOrWhiteSpace(name)) continue;
+
+                var user = await _userService.FindByUserNameAsync(name);
+
+                if (user is null) continue;
+
+                online.Add(new UserResponseDto
+                {
+                    Id = user.Id,
+                    UserName = user.UserName,
+                    DateOfBirth = user.DateOfBirth,
+                    Email = user.Email
+                });
             }
 
-            return OnlineUsers.ToList();
+            return online;
         }
-
     }
 }

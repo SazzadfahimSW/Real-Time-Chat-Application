@@ -2,7 +2,7 @@
 {
     public class RefreshToken
     {
-        public string? Token { get; set; }=null;
-        public DateTime ExpireDate { get; set; } = DateTime.Now.AddDays(7);
+        public string? Token { get; set; }
+        public DateTime ExpireDate { get; set; }
     }
 }

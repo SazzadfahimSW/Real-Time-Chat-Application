@@ -9,8 +9,8 @@ namespace UserRegistration.Controllers
 {
     [ApiController]
     [Route("api/[Controller]/[Action]")]
-    public class UserController : Controller
-    { 
+    public class UserController : ControllerBase
+    {
         private readonly UserService _userService;
         private readonly JwtService _jwtService;
 
@@ -19,102 +19,108 @@ namespace UserRegistration.Controllers
             _userService = userService;
             _jwtService = jwtService;
         }
-        [HttpPost]
-        public IActionResult Register([FromBody] User NewUser)
-        {
 
-            NewUser.Password = PasswordHash.HashPassword(NewUser.Password);
-            _ = _userService.CreateAsync(NewUser);
-            return Ok();
+        [HttpPost]
+        public async Task<ActionResult<UserResponseDto>> Register([FromBody] RegisterRequestDto request)
+        {
+            var user = new User
+            {
+                UserName = request.UserName,
+                Email = request.Email,
+                DateOfBirth = request.DateOfBirth,
+                Password = PasswordHash.Create(request.Password)
+            };
+
+            await _userService.CreateAsync(user);
+
+            return Ok(new UserResponseDto
+            {
+                Id = user.Id,
+                UserName = user.UserName,
+                DateOfBirth = user.DateOfBirth,
+                Email = user.Email
+            });
         }
 
-
         [HttpPost]
-        public IActionResult Login([FromBody] LoginModel loginModel)
+        public async Task<IActionResult> Login([FromBody] LoginModel loginModel)
         {
-            var token = _jwtService.Authenticate(loginModel);
-            if (token == null)
-            {
-                return NotFound();
-            }
+            var token = await _jwtService.AuthenticateAsync(loginModel);
+
+            if (token is null) return Unauthorized();
+
             return Ok(token);
         }
 
-
         [HttpPost]
-        public IActionResult RefreshToken([FromBody] Tokens token)
+        public async Task<IActionResult> RefreshToken([FromBody] Tokens token)
         {
-            var tken = _jwtService.TokenRefresh(token);
-            if (tken == null)
-            {
-                return BadRequest("Please provide solid Information");
-            }
-            else
-                return Ok(tken);
+            var refreshed = await _jwtService.RefreshAsync(token);
 
+            if (refreshed is null) return Unauthorized();
+
+            return Ok(refreshed);
         }
-
-
-        
-
 
         [Authorize]
         [HttpGet]
         public async Task<List<UserResponseDto>> Get()
         {
             var users = await _userService.GetAsync();
-            var result = users.Select(x => new UserResponseDto
-            {
-                Id=x.Id,
-                UserName=x.UserName,
-                DateOfBirth=x.DateOfBirth,
-                Email=x.Email
 
+            return users.Select(x => new UserResponseDto
+            {
+                Id = x.Id,
+                UserName = x.UserName,
+                DateOfBirth = x.DateOfBirth,
+                Email = x.Email
             }).ToList();
-            return result;
         }
 
         [Authorize]
         [HttpGet("{id:length(24)}")]
         public async Task<ActionResult<UserResponseDto>> Get(string id)
         {
-            var userDto = new UserResponseDto();
-            var user=await _userService.GetAsync(id);
-            if (user is null)
+            var user = await _userService.GetAsync(id);
+
+            if (user is null) return NotFound();
+
+            return new UserResponseDto
             {
-                return NotFound();
-            }
-            userDto.DateOfBirth = user.DateOfBirth;
-            userDto.UserName = user.UserName;
-            userDto.Email = user.Email;
-            return userDto;
+                Id = user.Id,
+                UserName = user.UserName,
+                DateOfBirth = user.DateOfBirth,
+                Email = user.Email
+            };
         }
+
         [Authorize]
         [HttpDelete("{id:length(24)}")]
         public async Task<IActionResult> Delete(string id)
         {
             var user = await _userService.GetAsync(id);
-            if (user is null)
-            {
-                return NotFound();
-            }
+
+            if (user is null) return NotFound();
+
             await _userService.RemoveAsync(id);
-            return NoContent();
-        }
-        [Authorize]
-        [HttpPut("{id:length(24)}")]
-        public async Task<ActionResult> Update(string id,[FromBody] UpdateUserRequestDto userUpdateObj )
-        {
-            var user=await _userService.GetAsync(id);
-            if (user is null)
-            {
-                return NotFound();
-            }
-            user.Email = userUpdateObj.Email;
-            user.DateOfBirth= userUpdateObj.DateOfBirth;
-            await _userService.UpdateAsync(user);
+
             return NoContent();
         }
 
+        [Authorize]
+        [HttpPut("{id:length(24)}")]
+        public async Task<ActionResult> Update(string id, [FromBody] UpdateUserRequestDto userUpdateObj)
+        {
+            var user = await _userService.GetAsync(id);
+
+            if (user is null) return NotFound();
+
+            user.Email = userUpdateObj.Email;
+            user.DateOfBirth = userUpdateObj.DateOfBirth;
+
+            await _userService.UpdateAsync(user);
+
+            return NoContent();
+        }
     }
 }

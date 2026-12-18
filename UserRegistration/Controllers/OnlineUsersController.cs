@@ -1,22 +1,19 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using UserRegistration.Dtos;
 using UserRegistration.Services;
 
 namespace UserRegistration.Controllers
 {
+    [ApiController]
+    [Authorize]
     [Route("api/[controller]")]
-    public class OnlineUsersController : Controller
+    public class OnlineUsersController(RedisCacheService redisService) : ControllerBase
     {
-        private readonly RedisCacheService _RedisService;
-        public OnlineUsersController(RedisCacheService RedisService)
-        {
-            _RedisService = RedisService;
-        }
+        private readonly RedisCacheService _redisService = redisService;
+
         [HttpGet]
-        public IActionResult GetOnlineUsers()
-        {
-            var onlineUsers = _RedisService.OnlineUsers();
-            return Ok(onlineUsers);
-        }
+        public async Task<ActionResult<List<UserResponseDto>>> GetOnlineUsers() =>
+            await _redisService.OnlineUsersAsync();
     }
 }
