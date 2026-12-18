@@ -1,0 +1,39 @@
+﻿services:
+  mongo:
+    image: mongo:8
+    container_name: chat-mongo
+    restart: unless-stopped
+    ports:
+      - "27018:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: chat
+      MONGO_INITDB_ROOT_PASSWORD: chat
+    volumes:
+      - mongo-data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    container_name: chat-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: chat-rabbit
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: chat
+      RABBITMQ_DEFAULT_PASS: chat
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+
+volumes:
+  mongo-data:
+  redis-data:
+  rabbit-data:
