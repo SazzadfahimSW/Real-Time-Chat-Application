@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using UserRegistration.Dtos;
+using UserRegistration.Messaging;
 using UserRegistration.Services;
 
 namespace UserRegistration.Hubs
@@ -13,12 +14,18 @@ namespace UserRegistration.Hubs
         private readonly PresenceTracker _presence;
         private readonly MessageService _messages;
         private readonly UserService _users;
+        private readonly EventPublisher _publisher;
 
-        public ChatHub(PresenceTracker presence, MessageService messages, UserService users)
+        public ChatHub(
+            PresenceTracker presence,
+            MessageService messages,
+            UserService users,
+            EventPublisher publisher)
         {
             _presence = presence;
             _messages = messages;
             _users = users;
+            _publisher = publisher;
         }
 
         public override async Task OnConnectedAsync()
@@ -75,6 +82,15 @@ namespace UserRegistration.Hubs
 
             if (connections.Length > 0)
                 await Clients.Clients(connections).SendAsync("ReceiveMessage", dto);
+
+            await _publisher.PublishMessageSentAsync(new MessageSentEvent
+            {
+                MessageId = stored.Id!,
+                ConversationId = stored.ConversationId,
+                From = stored.From,
+                To = stored.To,
+                SentAt = stored.SentAt
+            });
 
             return dto;
         }

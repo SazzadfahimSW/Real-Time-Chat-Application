@@ -3,6 +3,7 @@ using Microsoft.IdentityModel.Tokens;
 using StackExchange.Redis;
 using System.Text;
 using UserRegistration.Hubs;
+using UserRegistration.Messaging;
 using UserRegistration.Models;
 using UserRegistration.Services;
 
@@ -42,8 +43,12 @@ builder.Services.AddSingleton<UserService>();
 builder.Services.AddSingleton<MessageService>();
 builder.Services.AddSingleton<JwtService>();
 builder.Services.AddSingleton<PresenceTracker>();
+builder.Services.AddSingleton<UnreadService>();
+builder.Services.AddSingleton<RabbitConnection>();
+builder.Services.AddSingleton<EventPublisher>();
 builder.Services.AddHostedService<MongoIndexInitializer>();
 builder.Services.AddHostedService<PresenceStartupCleanup>();
+builder.Services.AddHostedService<UnreadCountConsumer>();
 builder.Services.AddControllers();
 
 builder.Services
