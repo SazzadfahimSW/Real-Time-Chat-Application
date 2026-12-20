@@ -1,0 +1,12 @@
+namespace UserRegistration.Dtos
+{
+    public class MessageDto
+    {
+        public string? Id { get; set; }
+        public string From { get; set; } = string.Empty;
+        public string To { get; set; } = string.Empty;
+        public string Text { get; set; } = string.Empty;
+        public DateTime SentAt { get; set; }
+        public string ClientMessageId { get; set; } = string.Empty;
+    }
+}

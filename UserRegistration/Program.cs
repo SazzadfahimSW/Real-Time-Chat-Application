@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using StackExchange.Redis;
 using System.Text;
+using UserRegistration.Hubs;
 using UserRegistration.Models;
 using UserRegistration.Services;
 
@@ -38,10 +39,19 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(
     ConnectionMultiplexer.Connect(redisConnection));
 
 builder.Services.AddSingleton<UserService>();
+builder.Services.AddSingleton<MessageService>();
 builder.Services.AddSingleton<JwtService>();
-builder.Services.AddSingleton<RedisCacheService>();
+builder.Services.AddSingleton<PresenceTracker>();
 builder.Services.AddHostedService<MongoIndexInitializer>();
+builder.Services.AddHostedService<PresenceStartupCleanup>();
 builder.Services.AddControllers();
+
+builder.Services
+    .AddSignalR()
+    .AddStackExchangeRedis(redisConnection, options =>
+    {
+        options.Configuration.ChannelPrefix = RedisChannel.Literal("chat");
+    });
 
 builder.Services
     .AddAuthentication(options =>
@@ -60,6 +70,21 @@ builder.Services
             ValidateIssuer = false,
             ValidateAudience = false,
             ClockSkew = TimeSpan.FromSeconds(30)
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+
+                if (!string.IsNullOrEmpty(accessToken)
+                    && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                {
+                    context.Token = accessToken;
+                }
+
+                return Task.CompletedTask;
+            }
         };
     });
 
@@ -80,5 +105,6 @@ app.UseCors(corsPolicy);
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<ChatHub>("/hubs/chat");
 
 app.Run();

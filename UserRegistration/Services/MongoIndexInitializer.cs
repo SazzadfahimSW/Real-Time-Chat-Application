@@ -6,15 +6,17 @@ namespace UserRegistration.Services
     public class MongoIndexInitializer : IHostedService
     {
         private readonly UserService _userService;
+        private readonly MessageService _messageService;
 
-        public MongoIndexInitializer(UserService userService)
+        public MongoIndexInitializer(UserService userService, MessageService messageService)
         {
             _userService = userService;
+            _messageService = messageService;
         }
 
         public async Task StartAsync(CancellationToken cancellationToken)
         {
-            var indexes = new[]
+            var userIndexes = new[]
             {
                 new CreateIndexModel<User>(
                     Builders<User>.IndexKeys.Ascending(x => x.UserName),
@@ -34,7 +36,23 @@ namespace UserRegistration.Services
                     })
             };
 
-            await _userService.Users().Indexes.CreateManyAsync(indexes, cancellationToken);
+            var messageIndexes = new[]
+            {
+                new CreateIndexModel<Message>(
+                    Builders<Message>.IndexKeys
+                        .Ascending(x => x.ConversationId)
+                        .Descending(x => x.SentAt)
+                        .Descending(x => x.Id),
+                    new CreateIndexOptions { Name = "ix_message_conversation_sentat" }),
+                new CreateIndexModel<Message>(
+                    Builders<Message>.IndexKeys
+                        .Ascending(x => x.ConversationId)
+                        .Ascending(x => x.ClientMessageId),
+                    new CreateIndexOptions { Name = "ux_message_client_id", Unique = true })
+            };
+
+            await _userService.Users().Indexes.CreateManyAsync(userIndexes, cancellationToken);
+            await _messageService.Messages().Indexes.CreateManyAsync(messageIndexes, cancellationToken);
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
