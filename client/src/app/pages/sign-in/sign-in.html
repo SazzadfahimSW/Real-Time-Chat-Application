@@ -1,0 +1,21 @@
+<div class="auth-card">
+  <h1>Sign in</h1>
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label for="userName">Username</label>
+    <input id="userName" formControlName="userName" autocomplete="username" />
+
+    <label for="password">Password</label>
+    <input id="password" type="password" formControlName="password" autocomplete="current-password" />
+
+    @if (error(); as message) {
+      <p class="error">{{ message }}</p>
+    }
+
+    <button type="submit" [disabled]="form.invalid || busy()">
+      {{ busy() ? 'Signing in…' : 'Sign in' }}
+    </button>
+  </form>
+
+  <p class="muted">No account? <a routerLink="/sign-up">Create one</a></p>
+</div>
