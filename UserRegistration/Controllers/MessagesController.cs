@@ -19,6 +19,27 @@ namespace UserRegistration.Controllers
             _userService = userService;
         }
 
+        [HttpGet("since")]
+        public async Task<ActionResult<MessagePageDto>> Since(
+            [FromQuery] string? cursor = null,
+            [FromQuery] int limit = MessageService.DefaultPageSize)
+        {
+            var me = User.Identity?.Name;
+
+            if (string.IsNullOrEmpty(me)) return Unauthorized();
+
+            try
+            {
+                var (items, next, hasMore) = await _messageService.SinceAsync(me, limit, cursor);
+
+                return Page(items, next, hasMore);
+            }
+            catch (FormatException)
+            {
+                return BadRequest(new { message = "Malformed cursor" });
+            }
+        }
+
         [HttpGet("{withUser}")]
         public async Task<ActionResult<MessagePageDto>> History(
             string withUser,
@@ -36,26 +57,32 @@ namespace UserRegistration.Controllers
 
             try
             {
-                var (items, next) = await _messageService.HistoryAsync(conversationId, limit, cursor);
+                var (items, next, hasMore) =
+                    await _messageService.HistoryAsync(conversationId, limit, cursor);
 
-                return new MessagePageDto
-                {
-                    Items = items.Select(x => new MessageDto
-                    {
-                        Id = x.Id,
-                        From = x.From,
-                        To = x.To,
-                        Text = x.Text,
-                        SentAt = x.SentAt,
-                        ClientMessageId = x.ClientMessageId
-                    }).ToList(),
-                    NextCursor = next
-                };
+                return Page(items, next, hasMore);
             }
             catch (FormatException)
             {
                 return BadRequest(new { message = "Malformed cursor" });
             }
         }
+
+        private static MessagePageDto Page(
+            List<Models.Message> items, string? next, bool hasMore) =>
+            new()
+            {
+                Items = items.Select(x => new MessageDto
+                {
+                    Id = x.Id,
+                    From = x.From,
+                    To = x.To,
+                    Text = x.Text,
+                    SentAt = x.SentAt,
+                    ClientMessageId = x.ClientMessageId
+                }).ToList(),
+                NextCursor = next,
+                HasMore = hasMore
+            };
     }
 }

@@ -78,10 +78,17 @@ namespace UserRegistration.Hubs
                 ClientMessageId = stored.ClientMessageId
             };
 
-            var connections = await _presence.ConnectionsForAsync(target.UserName!);
+            var recipientConnections = await _presence.ConnectionsForAsync(target.UserName!);
+            var senderConnections = await _presence.ConnectionsForAsync(sender);
 
-            if (connections.Length > 0)
-                await Clients.Clients(connections).SendAsync("ReceiveMessage", dto);
+            var targets = recipientConnections
+                .Concat(senderConnections)
+                .Distinct(StringComparer.Ordinal)
+                .Where(x => !string.Equals(x, Context.ConnectionId, StringComparison.Ordinal))
+                .ToArray();
+
+            if (targets.Length > 0)
+                await Clients.Clients(targets).SendAsync("ReceiveMessage", dto);
 
             await _publisher.PublishMessageSentAsync(new MessageSentEvent
             {

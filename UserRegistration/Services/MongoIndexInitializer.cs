@@ -46,6 +46,12 @@ namespace UserRegistration.Services
                     new CreateIndexOptions { Name = "ix_message_conversation_sentat" }),
                 new CreateIndexModel<Message>(
                     Builders<Message>.IndexKeys
+                        .Ascending(x => x.Participants)
+                        .Ascending(x => x.SentAt)
+                        .Ascending(x => x.Id),
+                    new CreateIndexOptions { Name = "ix_message_participants_sentat" }),
+                new CreateIndexModel<Message>(
+                    Builders<Message>.IndexKeys
                         .Ascending(x => x.ConversationId)
                         .Ascending(x => x.ClientMessageId),
                     new CreateIndexOptions { Name = "ux_message_client_id", Unique = true })

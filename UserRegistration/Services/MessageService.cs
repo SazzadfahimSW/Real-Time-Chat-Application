@@ -33,9 +33,14 @@ namespace UserRegistration.Services
         public async Task<Message> AppendAsync(
             string from, string to, string text, string? clientMessageId)
         {
+            var participants = new[] { from.ToLowerInvariant(), to.ToLowerInvariant() }
+                .Distinct()
+                .ToList();
+
             var message = new Message
             {
                 ConversationId = ConversationIdFor(from, to),
+                Participants = participants,
                 From = from,
                 To = to,
                 Text = text,
@@ -63,17 +68,16 @@ namespace UserRegistration.Services
             }
         }
 
-        public async Task<(List<Message> Items, string? NextCursor)> HistoryAsync(
+        public async Task<(List<Message> Items, string? NextCursor, bool HasMore)> HistoryAsync(
             string conversationId, int limit, string? cursor)
         {
-            var size = limit <= 0 ? DefaultPageSize : Math.Min(limit, MaxPageSize);
+            var size = PageSize(limit);
 
             var filter = Builders<Message>.Filter.Eq(x => x.ConversationId, conversationId);
 
             if (cursor is not null)
             {
-                if (!Cursor.TryDecode(cursor, out var sentAt, out var id))
-                    throw new FormatException("Malformed cursor");
+                var (sentAt, id) = Decode(cursor);
 
                 filter = Builders<Message>.Filter.And(filter, Builders<Message>.Filter.Or(
                     Builders<Message>.Filter.Lt(x => x.SentAt, sentAt),
@@ -84,23 +88,66 @@ namespace UserRegistration.Services
 
             var page = await _messages
                 .Find(filter)
-                .Sort(Builders<Message>.Sort
-                    .Descending(x => x.SentAt)
-                    .Descending(x => x.Id))
+                .Sort(Builders<Message>.Sort.Descending(x => x.SentAt).Descending(x => x.Id))
                 .Limit(size + 1)
                 .ToListAsync();
 
-            string? next = null;
+            var hasMore = page.Count > size;
 
-            if (page.Count > size)
+            if (hasMore) page.RemoveAt(size);
+
+            var next = page.Count > 0 && hasMore
+                ? Cursor.Encode(page[^1].SentAt, page[^1].Id!)
+                : null;
+
+            return (page, next, hasMore);
+        }
+
+        public async Task<(List<Message> Items, string? NextCursor, bool HasMore)> SinceAsync(
+            string userName, int limit, string? cursor)
+        {
+            var size = PageSize(limit);
+
+            var filter = Builders<Message>.Filter.AnyEq(
+                x => x.Participants, userName.ToLowerInvariant());
+
+            if (cursor is not null)
             {
-                page.RemoveAt(size);
+                var (sentAt, id) = Decode(cursor);
 
-                var last = page[^1];
-                next = Cursor.Encode(last.SentAt, last.Id!);
+                filter = Builders<Message>.Filter.And(filter, Builders<Message>.Filter.Or(
+                    Builders<Message>.Filter.Gt(x => x.SentAt, sentAt),
+                    Builders<Message>.Filter.And(
+                        Builders<Message>.Filter.Eq(x => x.SentAt, sentAt),
+                        Builders<Message>.Filter.Gt(x => x.Id, id))));
             }
 
-            return (page, next);
+            var page = await _messages
+                .Find(filter)
+                .Sort(Builders<Message>.Sort.Ascending(x => x.SentAt).Ascending(x => x.Id))
+                .Limit(size + 1)
+                .ToListAsync();
+
+            var hasMore = page.Count > size;
+
+            if (hasMore) page.RemoveAt(size);
+
+            var next = page.Count > 0
+                ? Cursor.Encode(page[^1].SentAt, page[^1].Id!)
+                : cursor;
+
+            return (page, next, hasMore);
+        }
+
+        private static int PageSize(int limit) =>
+            limit <= 0 ? DefaultPageSize : Math.Min(limit, MaxPageSize);
+
+        private static (DateTime SentAt, string Id) Decode(string cursor)
+        {
+            if (!Cursor.TryDecode(cursor, out var sentAt, out var id))
+                throw new FormatException("Malformed cursor");
+
+            return (sentAt, id);
         }
     }
 }
