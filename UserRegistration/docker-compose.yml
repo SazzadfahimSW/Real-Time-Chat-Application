@@ -25,7 +25,7 @@
     container_name: chat-rabbit
     restart: unless-stopped
     ports:
-      - "5672:5672"
+      - "5772:5672"
       - "15672:15672"
     environment:
       RABBITMQ_DEFAULT_USER: chat
