@@ -1,0 +1,53 @@
+<div class="shell">
+  <aside class="sidebar">
+    <header class="sidebar-head">
+      <div class="identity">
+        <span class="avatar">{{ (store.me() ?? '?').charAt(0).toUpperCase() }}</span>
+        <div class="identity-text">
+          <strong>{{ store.me() }}</strong>
+          <span class="status status-{{ store.connection() }}">
+            <i class="dot"></i>{{ connectionLabel() }}
+          </span>
+        </div>
+      </div>
+      <button type="button" class="ghost" (click)="signOut()">Sign out</button>
+    </header>
+
+    <app-conversation-list
+      [contacts]="store.contacts()"
+      [selected]="store.selected()"
+      (pick)="store.select($event)" />
+  </aside>
+
+  <main class="main">
+    @if (store.selected(); as partner) {
+      <header class="thread-head">
+        <span class="avatar small">{{ partner.charAt(0).toUpperCase() }}</span>
+        <h2>{{ partner }}</h2>
+      </header>
+
+      <app-message-thread
+        [messages]="store.messages()"
+        [me]="store.me()"
+        [loading]="store.loadingThread()"
+        [hasOlder]="store.hasOlder()"
+        (older)="store.loadOlder()" />
+
+      <app-message-composer
+        [disabled]="store.connection() !== 'online'"
+        (send)="store.send($event)" />
+    } @else {
+      <div class="empty">
+        <h2>No conversation selected</h2>
+        <p>Pick someone from the list to start talking.</p>
+      </div>
+    }
+
+    @if (store.error(); as message) {
+      <div class="banner" role="alert">
+        {{ message }}
+        <button type="button" class="ghost" (click)="store.error.set(null)">Dismiss</button>
+      </div>
+    }
+  </main>
+</div>

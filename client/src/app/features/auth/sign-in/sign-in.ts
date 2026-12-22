@@ -1,8 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Api } from '../../core/api';
-import { Session } from '../../core/session';
+import { ChatApi } from '../../../data/chat-api';
+import { Session } from '../../../core/session';
 
 @Component({
   selector: 'app-sign-in',
@@ -10,20 +10,20 @@ import { Session } from '../../core/session';
   templateUrl: './sign-in.html'
 })
 export class SignIn {
-  private readonly api = inject(Api);
+  private readonly api = inject(ChatApi);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
 
-  readonly busy = signal(false);
-  readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
 
-  readonly form = this.fb.nonNullable.group({
+  protected readonly form = this.fb.nonNullable.group({
     userName: ['', Validators.required],
     password: ['', Validators.required]
   });
 
-  submit(): void {
+  protected submit(): void {
     if (this.form.invalid || this.busy()) return;
 
     this.busy.set(true);

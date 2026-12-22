@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Api } from '../../core/api';
+import { ChatApi } from '../../../data/chat-api';
 
 @Component({
   selector: 'app-sign-up',
@@ -9,14 +9,14 @@ import { Api } from '../../core/api';
   templateUrl: './sign-up.html'
 })
 export class SignUp {
-  private readonly api = inject(Api);
+  private readonly api = inject(ChatApi);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
 
-  readonly busy = signal(false);
-  readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
 
-  readonly form = this.fb.nonNullable.group({
+  protected readonly form = this.fb.nonNullable.group({
     userName: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
     dateOfBirth: ['', Validators.required],
@@ -27,7 +27,7 @@ export class SignUp {
     ]]
   });
 
-  submit(): void {
+  protected submit(): void {
     if (this.form.invalid || this.busy()) return;
 
     this.busy.set(true);

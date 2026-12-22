@@ -1,0 +1,59 @@
+:host {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+}
+
+.line {
+  display: flex;
+  margin-bottom: 8px;
+}
+
+.line.mine { justify-content: flex-end; }
+
+.bubble {
+  max-width: min(620px, 72%);
+  padding: 9px 13px 7px;
+  border: 1px solid var(--border);
+  border-radius: 12px 12px 12px 4px;
+  background: var(--panel);
+}
+
+.line.mine .bubble {
+  border-color: transparent;
+  border-radius: 12px 12px 4px 12px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.bubble.pending { opacity: 0.55; }
+
+.text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+time {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.line.mine time { color: rgba(255, 255, 255, 0.75); }
+
+.note, .older {
+  display: block;
+  margin: 0 auto 14px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}

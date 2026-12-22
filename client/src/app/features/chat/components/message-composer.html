@@ -1,0 +1,12 @@
+<form class="composer" (submit)="$event.preventDefault(); submit()">
+  <textarea
+    rows="1"
+    placeholder="Write a message…"
+    [ngModel]="draft()"
+    (ngModelChange)="draft.set($event)"
+    [disabled]="disabled()"
+    (keydown)="onKeydown($event)"
+    name="draft"></textarea>
+
+  <button type="submit" [disabled]="disabled() || !draft().trim()">Send</button>
+</form>

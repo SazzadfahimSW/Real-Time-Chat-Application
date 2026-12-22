@@ -31,3 +31,11 @@ export interface MessagePage {
   nextCursor: string | null;
   hasMore: boolean;
 }
+
+export type ConnectionState = 'offline' | 'connecting' | 'online' | 'reconnecting';
+
+export interface Contact {
+  userName: string;
+  online: boolean;
+  unread: number;
+}

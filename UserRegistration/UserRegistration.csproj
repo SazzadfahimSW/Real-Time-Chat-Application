@@ -4,7 +4,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <UserSecretsId>PASTE-YOUR-EXISTING-GUID-HERE</UserSecretsId>
+	<UserSecretsId>4aa0a823-7d98-4c62-8340-50a9f1568ea1</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

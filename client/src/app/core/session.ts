@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { Tokens } from './models';
+import { Tokens } from '../domain/models';
 
 const ACCESS_KEY = 'chat.accessToken';
 const REFRESH_KEY = 'chat.refreshToken';

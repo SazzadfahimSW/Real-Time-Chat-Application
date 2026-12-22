@@ -1,22 +1,68 @@
-/* You can add global styles to this file, and also import other style files */
 :root {
   --bg: #0f1115;
   --panel: #171a21;
+  --hover: #1e222b;
+  --selected: #252a35;
   --border: #272b34;
   --text: #e6e8ec;
   --muted: #9aa1ad;
   --accent: #4f8cff;
+  --ok: #3ecf8e;
+  --warn: #e3b341;
   --danger: #ff6b6b;
 }
 
 * { box-sizing: border-box; }
 
+html, body { height: 100%; }
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
+
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: #343a46;
+  background-clip: content-box;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--selected);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.avatar.small { width: 28px; height: 28px; font-size: 12px; }
+
+.avatar.is-online { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--ok); }
+
+.ghost {
+  width: auto;
+  margin: 0;
+  padding: 5px 9px;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ghost:hover { color: var(--text); border-color: var(--border-strong, #3a404c); }
 
 .auth-card {
   max-width: 380px;
@@ -50,12 +96,9 @@ input {
   font: inherit;
 }
 
-input:focus {
-  outline: none;
-  border-color: var(--accent);
-}
+input:focus { outline: none; border-color: var(--accent); }
 
-button {
+.auth-card button[type="submit"] {
   width: 100%;
   margin-top: 20px;
   padding: 10px;
@@ -67,17 +110,13 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
+.auth-card button[type="submit"]:disabled { opacity: 0.5; cursor: default; }
 
-.hint, .muted {
-  color: var(--muted);
-  font-size: 13px;
-}
+.hint, .muted { color: var(--muted); font-size: 13px; }
 
 .muted { margin-top: 18px; text-align: center; }
+
+a { color: var(--accent); }
 
 .error {
   margin: 14px 0 0;

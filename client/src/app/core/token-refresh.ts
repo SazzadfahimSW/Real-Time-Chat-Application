@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, finalize, shareReplay, tap, throwError } from 'rxjs';
 import { API_BASE } from './config';
-import { Tokens } from './models';
+import { Tokens } from '../domain/models';
 import { Session } from './session';
 
 @Injectable({ providedIn: 'root' })

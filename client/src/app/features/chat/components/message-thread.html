@@ -1,0 +1,22 @@
+<div class="thread" #scroller>
+  @if (hasOlder()) {
+    <button type="button" class="ghost older" (click)="older.emit()">Load earlier messages</button>
+  }
+
+  @if (loading()) {
+    <p class="note">Loading…</p>
+  }
+
+  @for (message of messages(); track message.clientMessageId) {
+    <div class="line" [class.mine]="isMine(message)">
+      <div class="bubble" [class.pending]="isPending(message)">
+        <p class="text">{{ message.text }}</p>
+        <time [attr.datetime]="message.sentAt">{{ message.sentAt | date: 'shortTime' }}</time>
+      </div>
+    </div>
+  } @empty {
+    @if (!loading()) {
+      <p class="note">No messages yet. Say something.</p>
+    }
+  }
+</div>

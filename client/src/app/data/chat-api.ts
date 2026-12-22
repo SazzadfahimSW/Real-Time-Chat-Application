@@ -1,10 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { API_BASE } from './config';
-import { MessagePage, RegisterRequest, Tokens, UserResponse } from './models';
+import { API_BASE } from '../core/config';
+import { MessagePage, RegisterRequest, Tokens, UserResponse } from '../domain/models';
 
 @Injectable({ providedIn: 'root' })
-export class Api {
+export class ChatApi {
   private readonly http = inject(HttpClient);
 
   register(body: RegisterRequest) {
@@ -41,7 +41,6 @@ export class Api {
   }
 
   clearUnread(withUser: string) {
-    return this.http.delete<void>(
-      `${API_BASE}/api/Unread/${encodeURIComponent(withUser)}`);
+    return this.http.delete<void>(`${API_BASE}/api/Unread/${encodeURIComponent(withUser)}`);
   }
 }

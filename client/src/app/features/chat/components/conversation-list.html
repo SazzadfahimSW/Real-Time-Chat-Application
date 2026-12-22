@@ -1,0 +1,21 @@
+<nav class="list">
+  @for (contact of contacts(); track contact.userName) {
+    <button
+      type="button"
+      class="row"
+      [class.active]="contact.userName === selected()"
+      (click)="pick.emit(contact.userName)">
+      <span class="avatar small" [class.is-online]="contact.online">
+        {{ contact.userName.charAt(0).toUpperCase() }}
+      </span>
+
+      <span class="name">{{ contact.userName }}</span>
+
+      @if (contact.unread > 0) {
+        <span class="badge">{{ contact.unread > 99 ? '99+' : contact.unread }}</span>
+      }
+    </button>
+  } @empty {
+    <p class="none">No other users yet.</p>
+  }
+</nav>
