@@ -55,6 +55,9 @@
             "production": {
               "buildTarget": "client:build:production"
             },
+            "options":{
+              "proxyConfig": "proxy.conf.json"
+            },
             "development": {
               "buildTarget": "client:build:development"
             }

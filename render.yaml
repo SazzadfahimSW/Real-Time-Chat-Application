@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: realtime-chat
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Presence__InstanceId
+        value: render-1
+      - key: UserReg__ConnectionString
+        sync: false
+      - key: JWTKey
+        sync: false
+      - key: ConnectionStrings__Redis
+        sync: false
+      - key: ConnectionStrings__RabbitMq
+        sync: false
