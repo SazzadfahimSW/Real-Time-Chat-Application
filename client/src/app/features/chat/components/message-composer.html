@@ -1,18 +1,18 @@
-<form (submit)="$event.preventDefault(); submit()"
-      class="flex items-end gap-2.5 border-t border-edge bg-surface-1 px-5 pt-3 pb-3.5">
-  <div class="flex flex-1 items-center rounded-xl border border-edge bg-surface-0 px-3 focus-within:border-edge-focus">
-    <textarea rows="1" [placeholder]="'Message ' + recipient()" [value]="draft()"
-              [disabled]="disabled()" (input)="update($event)" (keydown)="onKeydown($event)"
-              class="max-h-[120px] flex-1 resize-none bg-transparent py-2.5 text-sm leading-[1.45] text-ink
-                     placeholder:text-faint focus:outline-none"></textarea>
-  </div>
+<div class="shrink-0 border-t border-edge px-6 py-4">
+  <form class="mx-auto flex max-w-3xl items-end gap-2.5" (submit)="$event.preventDefault(); submit()">
+    <div class="flex flex-1 items-center rounded-xl bg-surface-2 px-3.5 ring-1 ring-edge focus-within:ring-edge-focus">
+      <textarea rows="1" [placeholder]="'Message ' + recipient()" [value]="draft()"
+                [disabled]="disabled()" (input)="update($event)" (keydown)="onKeydown($event)"
+                class="max-h-28 flex-1 resize-none bg-transparent py-2.5 text-sm placeholder:text-faint focus:outline-none"></textarea>
+    </div>
 
-  <button type="submit" aria-label="Send" [disabled]="disabled() || !draft().trim()"
-          class="grid size-[34px] shrink-0 place-items-center rounded-lg bg-brand text-white
-                 disabled:cursor-default disabled:bg-surface-2 disabled:text-faint">
-    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 12l16-8-6 16-2.5-6.5L4 12z" />
-    </svg>
-  </button>
-</form>
+    <button type="submit" aria-label="Send" [disabled]="disabled() || !draft().trim()"
+            class="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-white hover:bg-[#3a6fe8]
+                   disabled:cursor-default disabled:bg-surface-2 disabled:text-faint">
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12l16-8-6 16-2.5-6.5L4 12z" />
+      </svg>
+    </button>
+  </form>
+</div>

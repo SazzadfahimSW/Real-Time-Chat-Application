@@ -1,30 +1,33 @@
-<div class="grid h-full grid-cols-1 md:grid-cols-[288px_1fr]">
-  <aside class="hidden min-w-0 flex-col border-r border-edge bg-surface-1 md:flex">
-    <header class="flex items-center gap-2.5 px-3.5 pt-3.5 pb-3">
-      <span class="relative grid size-[34px] shrink-0 place-items-center rounded-full text-[13px] font-semibold text-white"
+<div class="flex h-full bg-surface-0 text-ink antialiased">
+  <aside class="hidden w-[300px] shrink-0 flex-col border-r border-edge bg-surface-1 md:flex">
+    <header class="flex items-center gap-2.5 px-4 py-3.5">
+      <span class="relative grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold text-white"
             [style.background]="background(store.me())">
         {{ initial(store.me()) }}
-        <i class="absolute -right-px -bottom-px size-2.5 rounded-full border-[2.5px] border-surface-1"
-           [class]="presenceClass()"></i>
+        @if (store.connection() === 'online') {
+          <span class="absolute right-0 bottom-0 size-2.5 rounded-full bg-ok ring-2 ring-surface-1"></span>
+        } @else if (store.connection() === 'offline') {
+          <span class="absolute right-0 bottom-0 size-2.5 rounded-full bg-bad ring-2 ring-surface-1"></span>
+        } @else {
+          <span class="absolute right-0 bottom-0 size-2.5 rounded-full bg-warn ring-2 ring-surface-1"></span>
+        }
       </span>
 
       <div class="min-w-0 flex-1">
-        <strong class="block truncate text-[13.5px] font-semibold tracking-tight">{{ store.me() }}</strong>
-        <span class="mt-px flex items-center gap-1.5 text-[11.5px] text-muted">
-          <i class="size-1.5 rounded-full" [class]="presenceClass()"></i>{{ connectionLabel() }}
-        </span>
+        <p class="truncate text-sm font-semibold">{{ store.me() }}</p>
+        <p class="text-xs text-muted">{{ connectionLabel() }}</p>
       </div>
 
       <button type="button" title="New message" (click)="directoryOpen.set(true)"
-              class="grid size-[30px] shrink-0 place-items-center rounded-lg border border-edge text-muted hover:bg-surface-3 hover:text-ink">
+              class="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink">
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <path d="M12 5v14M5 12h14" />
         </svg>
       </button>
 
       <button type="button" title="Sign out" (click)="signOut()"
-              class="grid size-[30px] shrink-0 place-items-center rounded-lg border border-edge text-muted hover:bg-surface-3 hover:text-ink">
-        <svg class="size-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              class="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
           <path d="M16 17l5-5-5-5M21 12H9" />
         </svg>
@@ -38,18 +41,21 @@
       (browse)="directoryOpen.set(true)" />
   </aside>
 
-  <main class="relative flex min-w-0 flex-col bg-surface-0">
+  <main class="flex min-w-0 flex-1 flex-col">
     @if (partner(); as who) {
-      <header class="flex items-center gap-2.5 border-b border-edge bg-surface-1 px-5 py-[11px]">
-        <span class="relative grid size-[30px] shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
+      <header class="flex h-14 shrink-0 items-center gap-3 border-b border-edge px-6">
+        <span class="relative grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
               [style.background]="background(who.userName)">
           {{ initial(who.userName) }}
-          <i class="absolute -right-px -bottom-px size-2.5 rounded-full border-[2.5px] border-surface-1"
-             [class]="who.online ? 'bg-ok' : 'bg-faint'"></i>
+          @if (who.online) {
+            <span class="absolute right-0 bottom-0 size-2.5 rounded-full bg-ok ring-2 ring-surface-0"></span>
+          } @else {
+            <span class="absolute right-0 bottom-0 size-2.5 rounded-full bg-faint ring-2 ring-surface-0"></span>
+          }
         </span>
         <div>
-          <h2 class="text-sm font-semibold tracking-tight">{{ who.userName }}</h2>
-          <p class="mt-px text-[11.5px] text-muted">{{ who.online ? 'Active now' : 'Offline' }}</p>
+          <p class="text-[13.5px] leading-tight font-semibold">{{ who.userName }}</p>
+          <p class="text-[11.5px] leading-tight text-muted">{{ who.online ? 'Active now' : 'Offline' }}</p>
         </div>
       </header>
 
@@ -65,11 +71,11 @@
         [disabled]="store.connection() !== 'online'"
         (send)="store.send($event)" />
     } @else {
-      <div class="m-auto max-w-xs p-10 text-center">
-        <h2 class="mb-1.5 text-[15px] font-semibold text-ink">No conversation selected</h2>
+      <div class="m-auto max-w-xs px-6 text-center">
+        <h2 class="mb-1.5 text-[15px] font-semibold">No conversation selected</h2>
         <p class="text-[13px] text-muted">Pick someone from the list, or start a new message.</p>
         <button type="button" (click)="directoryOpen.set(true)"
-                class="mt-5 rounded-lg bg-brand px-4 py-2 text-[13px] font-medium text-white">
+                class="mt-5 rounded-lg bg-brand px-4 py-2 text-[13px] font-medium text-white hover:bg-[#3a6fe8]">
           New message
         </button>
       </div>
@@ -77,10 +83,10 @@
 
     @if (store.error(); as message) {
       <div role="alert"
-           class="absolute bottom-[84px] left-1/2 flex -translate-x-1/2 items-center gap-3.5 rounded-xl border border-[#4a2b2b] bg-[#241a1a] px-3.5 py-2.5 text-[12.5px] text-[#f0a0a0]">
+           class="absolute bottom-24 left-1/2 flex -translate-x-1/2 items-center gap-3.5 rounded-xl bg-surface-2 px-4 py-2.5 text-[12.5px] text-bad ring-1 ring-bad/40">
         {{ message }}
         <button type="button" (click)="store.error.set(null)"
-                class="rounded-md border border-[#4a2b2b] px-2 py-0.5 text-[11.5px]">Dismiss</button>
+                class="rounded-md px-2 py-0.5 text-[11.5px] text-muted hover:text-ink">Dismiss</button>
       </div>
     }
   </main>

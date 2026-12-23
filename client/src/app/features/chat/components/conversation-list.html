@@ -1,57 +1,67 @@
-<div class="relative mx-3 mb-2.5">
-  <svg class="pointer-events-none absolute top-1/2 left-2.5 size-[13px] -translate-y-1/2 text-faint"
-       viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+<div class="relative px-3 pb-3">
+  <svg class="pointer-events-none absolute top-1/2 left-[22px] size-3.5 -translate-y-1/2 text-faint"
+       viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
     <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
   </svg>
   <input placeholder="Search conversations" [value]="query()" (input)="search($event)"
-         class="w-full rounded-lg border border-edge bg-surface-0 py-[7px] pr-2.5 pl-[30px] text-[13px] text-ink
-                placeholder:text-faint focus:border-edge-focus focus:outline-none" />
+         class="w-full rounded-lg bg-surface-2 py-2 pr-3 pl-9 text-[13px] placeholder:text-faint
+                focus:ring-1 focus:ring-edge-focus focus:outline-none" />
 </div>
 
 <nav class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
   @for (row of matching(); track row.userName) {
     <button type="button" (click)="pick.emit(row.userName)"
-            class="mb-px flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-surface-2"
+            class="mb-0.5 flex w-full items-center gap-3 rounded-lg p-2.5 text-left hover:bg-surface-2"
             [class.bg-surface-3]="row.userName === selected()">
-      <span class="relative grid size-[34px] shrink-0 place-items-center rounded-full text-[13px] font-semibold text-white"
+      <span class="relative grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold text-white"
             [style.background]="background(row.userName)">
         {{ initial(row.userName) }}
-        <i class="absolute -right-px -bottom-px size-2.5 rounded-full border-[2.5px] border-surface-1"
-           [class]="row.online ? 'bg-ok' : 'bg-faint'"></i>
+        @if (row.online) {
+          <span class="absolute right-0 bottom-0 size-2.5 rounded-full bg-ok ring-2 ring-surface-1"></span>
+        } @else {
+          <span class="absolute right-0 bottom-0 size-2.5 rounded-full bg-faint ring-2 ring-surface-1"></span>
+        }
       </span>
 
       <span class="min-w-0 flex-1">
-        <span class="block truncate text-[13.5px]"
-              [class]="row.unread > 0 ? 'font-semibold' : 'font-medium'">{{ row.userName }}</span>
-        <span class="block truncate text-xs"
-              [class]="row.unread > 0 ? 'text-ink' : 'text-muted'">
-          @if (row.lastMessage) {
-            @if (row.lastFromMe) { <span class="text-faint">You: </span> }{{ row.lastMessage }}
+        <span class="flex items-baseline justify-between gap-2">
+          @if (row.unread > 0) {
+            <span class="truncate text-[13.5px] font-semibold">{{ row.userName }}</span>
           } @else {
-            <span class="text-faint">No messages yet</span>
+            <span class="truncate text-[13.5px] font-medium">{{ row.userName }}</span>
+          }
+          @if (row.lastMessage) {
+            <span class="shrink-0 text-[11px] text-faint">{{ row.sentAt | date: 'shortTime' }}</span>
+          }
+        </span>
+
+        <span class="mt-0.5 flex items-center justify-between gap-2">
+          @if (row.lastMessage) {
+            @if (row.unread > 0) {
+              <span class="truncate text-xs text-ink">{{ row.lastMessage }}</span>
+            } @else {
+              <span class="truncate text-xs text-muted">
+                @if (row.lastFromMe) { <span class="text-faint">You:</span> }{{ row.lastMessage }}
+              </span>
+            }
+          } @else {
+            <span class="truncate text-xs text-faint">No messages yet</span>
+          }
+
+          @if (row.unread > 0) {
+            <span class="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-semibold tabular-nums text-white">
+              {{ row.unread > 99 ? '99+' : row.unread }}
+            </span>
           }
         </span>
       </span>
-
-      <span class="flex shrink-0 flex-col items-end gap-1">
-        @if (row.lastMessage) {
-          <em class="text-[11px] not-italic text-faint">{{ row.sentAt | date: 'shortTime' }}</em>
-        }
-        @if (row.unread > 0) {
-          <span class="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1.5 text-[11px] font-semibold tabular-nums text-white">
-            {{ row.unread > 99 ? '99+' : row.unread }}
-          </span>
-        }
-      </span>
     </button>
   } @empty {
-    <div class="px-2.5 py-4 text-center">
-      <p class="text-[12.5px] text-muted">
-        {{ query() ? 'Nothing matches that.' : 'No conversations yet.' }}
-      </p>
+    <div class="px-2.5 py-6 text-center">
+      <p class="text-[12.5px] text-muted">{{ query() ? 'Nothing matches that.' : 'No conversations yet.' }}</p>
       @if (!query()) {
         <button type="button" (click)="browse.emit()"
-                class="mt-3 rounded-lg border border-edge px-3 py-1.5 text-xs text-muted hover:bg-surface-2 hover:text-ink">
+                class="mt-3 rounded-lg bg-surface-2 px-3 py-1.5 text-xs text-muted hover:text-ink">
           Find someone
         </button>
       }

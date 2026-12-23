@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-:root {
+@theme {
   --color-surface-0: #0e1013;
   --color-surface-1: #14171c;
   --color-surface-2: #1b1f26;

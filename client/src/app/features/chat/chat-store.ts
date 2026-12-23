@@ -1,4 +1,5 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { ChatApi } from '../../data/chat-api';
 import { ChatHub } from '../../data/chat-hub';
@@ -11,6 +12,7 @@ export class ChatStore {
   private readonly api = inject(ChatApi);
   private readonly hub = inject(ChatHub);
   private readonly session = inject(Session);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly logs = new Map<string, MessageLog>();
   private readonly pending: ChatMessage[] = [];
@@ -44,20 +46,30 @@ export class ChatStore {
     this.conversations().reduce((sum, row) => sum + row.unread, 0));
 
   async bootstrap(): Promise<void> {
-    this.hub.messageReceived$.subscribe(message => this.onMessage(message));
-    this.hub.onlineRoster$.subscribe(users => this.online.set(new Set(users)));
+    this.hub.messageReceived$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(message => this.onMessage(message));
 
-    this.hub.userOnline$.subscribe(user =>
-      this.online.update(set => new Set(set).add(user)));
+    this.hub.onlineRoster$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(users => this.online.set(new Set(users)));
 
-    this.hub.userOffline$.subscribe(user =>
-      this.online.update(set => {
-        const next = new Set(set);
-        next.delete(user);
-        return next;
-      }));
+    this.hub.userOnline$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(user => this.online.update(set => new Set(set).add(user)));
 
-    this.hub.reconnected$.subscribe(() => void this.catchUp());
+    this.hub.userOffline$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(user =>
+        this.online.update(set => {
+          const next = new Set(set);
+          next.delete(user);
+          return next;
+        }));
+
+    this.hub.reconnected$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => void this.catchUp());
 
     await this.load();
 

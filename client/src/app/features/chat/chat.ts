@@ -43,14 +43,6 @@ export class Chat implements OnInit, OnDestroy {
     }
   });
 
-  protected readonly presenceClass = computed(() => {
-    switch (this.store.connection()) {
-      case 'online': return 'bg-ok';
-      case 'offline': return 'bg-bad';
-      default: return 'bg-warn';
-    }
-  });
-
   ngOnInit(): void {
     void this.store.bootstrap();
   }
