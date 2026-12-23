@@ -1,32 +1,36 @@
+@import "tailwindcss";
+
 :root {
-  --bg: #0e1013;
-  --panel: #14171c;
-  --raised: #1b1f26;
-  --hover: #1e232b;
-  --selected: #262c36;
-  --border: #232832;
-  --text: #e8eaed;
-  --muted: #878e9a;
-  --faint: #5d6470;
-  --accent: #2f62dd;
-  --ok: #39c08a;
-  --warn: #d9a441;
-  --danger: #e35d5d;
+  --color-surface-0: #0e1013;
+  --color-surface-1: #14171c;
+  --color-surface-2: #1b1f26;
+  --color-surface-3: #262c36;
+  --color-edge: #232832;
+  --color-edge-focus: #2f3d5c;
+  --color-ink: #e8eaed;
+  --color-muted: #878e9a;
+  --color-faint: #5d6470;
+  --color-brand: #2f62dd;
+  --color-ok: #39c08a;
+  --color-warn: #d9a441;
+  --color-bad: #e35d5d;
 }
 
-* { box-sizing: border-box; }
-
-html, body { height: 100%; }
+html, body {
+  height: 100%;
+}
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--color-surface-0);
+  color: var(--color-ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-::-webkit-scrollbar { width: 9px; }
+::-webkit-scrollbar {
+  width: 9px;
+}
 
 ::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
@@ -35,90 +39,7 @@ body {
   background-clip: content-box;
 }
 
-::-webkit-scrollbar-thumb:hover { background: #3a414d; background-clip: content-box; }
-
-.av {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
+::-webkit-scrollbar-thumb:hover {
+  background: #3a414d;
+  background-clip: content-box;
 }
-
-.av.sm { width: 30px; height: 30px; font-size: 12px; }
-
-.av .pres {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--faint);
-  border: 2.5px solid var(--panel);
-}
-
-.av .pres.on { background: var(--ok); }
-
-.auth-card {
-  max-width: 360px;
-  margin: 12vh auto;
-  padding: 26px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-}
-
-.auth-card h1 {
-  margin: 0 0 18px;
-  font-size: 19px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-label {
-  display: block;
-  margin: 13px 0 5px;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-input {
-  width: 100%;
-  padding: 9px 11px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  color: var(--text);
-  font: inherit;
-}
-
-input:focus { outline: none; border-color: #2f3d5c; }
-
-.auth-card button[type="submit"] {
-  width: 100%;
-  margin-top: 20px;
-  padding: 10px;
-  background: var(--accent);
-  border: none;
-  border-radius: 9px;
-  color: #fff;
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.auth-card button[type="submit"]:disabled { opacity: 0.45; cursor: default; }
-
-.hint, .muted { color: var(--muted); font-size: 12.5px; }
-
-.muted { margin-top: 16px; text-align: center; }
-
-a { color: #6b96ff; }
-
-.error { margin: 13px 0 0; color: var(--danger); font-size: 12.5px; }

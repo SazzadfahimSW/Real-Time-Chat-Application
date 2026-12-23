@@ -1,46 +1,60 @@
-<div class="search">
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+<div class="relative mx-3 mb-2.5">
+  <svg class="pointer-events-none absolute top-1/2 left-2.5 size-[13px] -translate-y-1/2 text-faint"
+       viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
     <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
   </svg>
-  <input placeholder="Search people" [value]="query()" (input)="search($event)" />
+  <input placeholder="Search conversations" [value]="query()" (input)="search($event)"
+         class="w-full rounded-lg border border-edge bg-surface-0 py-[7px] pr-2.5 pl-[30px] text-[13px] text-ink
+                placeholder:text-faint focus:border-edge-focus focus:outline-none" />
 </div>
 
-<nav class="list">
-  @if (online().length > 0) {
-    <p class="sec">Online — {{ online().length }}</p>
+<nav class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+  @for (row of matching(); track row.userName) {
+    <button type="button" (click)="pick.emit(row.userName)"
+            class="mb-px flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-surface-2"
+            [class.bg-surface-3]="row.userName === selected()">
+      <span class="relative grid size-[34px] shrink-0 place-items-center rounded-full text-[13px] font-semibold text-white"
+            [style.background]="background(row.userName)">
+        {{ initial(row.userName) }}
+        <i class="absolute -right-px -bottom-px size-2.5 rounded-full border-[2.5px] border-surface-1"
+           [class]="row.online ? 'bg-ok' : 'bg-faint'"></i>
+      </span>
 
-    @for (contact of online(); track contact.userName) {
-      <button type="button" class="row" [class.active]="contact.userName === selected()"
-              (click)="pick.emit(contact.userName)">
-        <span class="av sm" [style.background]="background(contact.userName)">
-          {{ initial(contact.userName) }}<i class="pres on"></i>
+      <span class="min-w-0 flex-1">
+        <span class="block truncate text-[13.5px]"
+              [class]="row.unread > 0 ? 'font-semibold' : 'font-medium'">{{ row.userName }}</span>
+        <span class="block truncate text-xs"
+              [class]="row.unread > 0 ? 'text-ink' : 'text-muted'">
+          @if (row.lastMessage) {
+            @if (row.lastFromMe) { <span class="text-faint">You: </span> }{{ row.lastMessage }}
+          } @else {
+            <span class="text-faint">No messages yet</span>
+          }
         </span>
-        <span class="who">{{ contact.userName }}</span>
-        @if (contact.unread > 0) {
-          <span class="badge">{{ contact.unread > 99 ? '99+' : contact.unread }}</span>
+      </span>
+
+      <span class="flex shrink-0 flex-col items-end gap-1">
+        @if (row.lastMessage) {
+          <em class="text-[11px] not-italic text-faint">{{ row.sentAt | date: 'shortTime' }}</em>
         }
-      </button>
-    }
-  }
-
-  @if (offline().length > 0) {
-    <p class="sec">Offline — {{ offline().length }}</p>
-
-    @for (contact of offline(); track contact.userName) {
-      <button type="button" class="row" [class.active]="contact.userName === selected()"
-              (click)="pick.emit(contact.userName)">
-        <span class="av sm" [style.background]="background(contact.userName)">
-          {{ initial(contact.userName) }}<i class="pres"></i>
-        </span>
-        <span class="who">{{ contact.userName }}</span>
-        @if (contact.unread > 0) {
-          <span class="badge">{{ contact.unread > 99 ? '99+' : contact.unread }}</span>
+        @if (row.unread > 0) {
+          <span class="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1.5 text-[11px] font-semibold tabular-nums text-white">
+            {{ row.unread > 99 ? '99+' : row.unread }}
+          </span>
         }
-      </button>
-    }
-  }
-
-  @if (matching().length === 0) {
-    <p class="none">{{ query() ? 'Nobody matches that.' : 'No other users yet.' }}</p>
+      </span>
+    </button>
+  } @empty {
+    <div class="px-2.5 py-4 text-center">
+      <p class="text-[12.5px] text-muted">
+        {{ query() ? 'Nothing matches that.' : 'No conversations yet.' }}
+      </p>
+      @if (!query()) {
+        <button type="button" (click)="browse.emit()"
+                class="mt-3 rounded-lg border border-edge px-3 py-1.5 text-xs text-muted hover:bg-surface-2 hover:text-ink">
+          Find someone
+        </button>
+      }
+    </div>
   }
 </nav>

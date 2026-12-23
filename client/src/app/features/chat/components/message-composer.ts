@@ -2,8 +2,7 @@ import { Component, input, output, signal } from '@angular/core';
 
 @Component({
   selector: 'app-message-composer',
-  templateUrl: './message-composer.html',
-  styleUrl: './message-composer.css'
+  templateUrl: './message-composer.html'
 })
 export class MessageComposer {
   readonly recipient = input<string>('');

@@ -1,37 +1,48 @@
-<div class="thread" #scroller>
+<div #scroller class="flex min-h-0 flex-1 flex-col justify-end overflow-y-auto px-5 pt-4 pb-2">
   @if (hasOlder()) {
-    <button type="button" class="older" (click)="older.emit()">Load earlier messages</button>
+    <button type="button" (click)="older.emit()"
+            class="mx-auto mb-3.5 rounded-full border border-edge px-3 py-[5px] text-xs text-muted hover:bg-surface-2 hover:text-ink">
+      Load earlier messages
+    </button>
   }
 
   @if (loading()) {
-    <p class="note">Loading…</p>
+    <p class="mx-auto mb-3.5 text-xs text-muted">Loading…</p>
   }
 
   @for (section of sections(); track section.key) {
-    <div class="daysep"><span>{{ section.label }}</span></div>
+    <div class="my-2.5 mb-3.5 flex items-center gap-3">
+      <span class="h-px flex-1 bg-edge"></span>
+      <span class="text-[11px] font-medium text-faint">{{ section.label }}</span>
+      <span class="h-px flex-1 bg-edge"></span>
+    </div>
 
     @for (group of section.groups; track group.key) {
-      <div class="grp" [class.mine]="group.mine">
+      <div class="mb-3 flex items-end gap-2.5" [class.flex-row-reverse]="group.mine">
         @if (!group.mine) {
-          <span class="av sm" [style.background]="background(group.from)">
-            {{ initial(group.from) }}
-          </span>
+          <span class="grid size-[30px] shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
+                [style.background]="background(group.from)">{{ initial(group.from) }}</span>
         }
 
-        <div class="stack">
-          @for (message of group.messages; track message.clientMessageId) {
-            <div class="bub" [class.pending]="message.id === null">{{ message.text }}</div>
+        <div class="flex min-w-0 max-w-[min(560px,66%)] flex-col gap-0.5"
+             [class.items-end]="group.mine">
+          @for (message of group.messages; track message.clientMessageId; let last = $last) {
+            <div class="rounded-[15px] px-[11px] py-[7px] text-sm leading-[1.45] whitespace-pre-wrap [overflow-wrap:anywhere]"
+                 [class]="group.mine ? 'bg-brand text-white' : 'bg-surface-2'"
+                 [class.rounded-br-[5px]]="group.mine && last"
+                 [class.rounded-bl-[5px]]="!group.mine && last"
+                 [class.opacity-55]="message.id === null">{{ message.text }}</div>
           }
         </div>
 
-        <span class="stamp">
+        <span class="shrink-0 pb-[5px] text-[10.5px] whitespace-nowrap text-faint">
           {{ group.pending ? 'sending…' : (group.stamp | date: 'shortTime') }}
         </span>
       </div>
     }
   } @empty {
     @if (!loading()) {
-      <p class="note">No messages yet. Say something.</p>
+      <p class="mx-auto mb-3.5 text-xs text-muted">No messages yet. Say something.</p>
     }
   }
 </div>

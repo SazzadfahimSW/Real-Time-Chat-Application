@@ -1,28 +1,37 @@
-<div class="auth-card">
-  <h1>Create an account</h1>
+<div class="mx-auto mt-[10vh] max-w-[360px] rounded-2xl border border-edge bg-surface-1 p-7">
+  <h1 class="mb-5 text-[19px] font-semibold tracking-tight">Create an account</h1>
 
   <form [formGroup]="form" (ngSubmit)="submit()">
-    <label for="userName">Username</label>
-    <input id="userName" formControlName="userName" autocomplete="username" />
+    <label for="userName" class="mt-3.5 mb-1.5 block text-[12.5px] text-muted">Username</label>
+    <input id="userName" formControlName="userName" autocomplete="username"
+           class="w-full rounded-lg border border-edge bg-surface-0 px-3 py-2.5 text-ink focus:border-edge-focus focus:outline-none" />
 
-    <label for="email">Email</label>
-    <input id="email" type="email" formControlName="email" autocomplete="email" />
+    <label for="email" class="mt-3.5 mb-1.5 block text-[12.5px] text-muted">Email</label>
+    <input id="email" type="email" formControlName="email" autocomplete="email"
+           class="w-full rounded-lg border border-edge bg-surface-0 px-3 py-2.5 text-ink focus:border-edge-focus focus:outline-none" />
 
-    <label for="dateOfBirth">Date of birth</label>
-    <input id="dateOfBirth" type="date" formControlName="dateOfBirth" />
+    <label for="dateOfBirth" class="mt-3.5 mb-1.5 block text-[12.5px] text-muted">Date of birth</label>
+    <input id="dateOfBirth" type="date" formControlName="dateOfBirth"
+           class="w-full rounded-lg border border-edge bg-surface-0 px-3 py-2.5 text-ink focus:border-edge-focus focus:outline-none" />
 
-    <label for="password">Password</label>
-    <input id="password" type="password" formControlName="password" autocomplete="new-password" />
-    <p class="hint">At least 8 characters, with an uppercase letter, a lowercase letter and a digit.</p>
+    <label for="password" class="mt-3.5 mb-1.5 block text-[12.5px] text-muted">Password</label>
+    <input id="password" type="password" formControlName="password" autocomplete="new-password"
+           class="w-full rounded-lg border border-edge bg-surface-0 px-3 py-2.5 text-ink focus:border-edge-focus focus:outline-none" />
+    <p class="mt-1.5 text-[12.5px] text-muted">
+      At least 8 characters, with an uppercase letter, a lowercase letter and a digit.
+    </p>
 
     @if (error(); as message) {
-      <p class="error">{{ message }}</p>
+      <p class="mt-3.5 text-[12.5px] text-bad">{{ message }}</p>
     }
 
-    <button type="submit" [disabled]="form.invalid || busy()">
+    <button type="submit" [disabled]="form.invalid || busy()"
+            class="mt-5 w-full rounded-lg bg-brand py-2.5 font-medium text-white disabled:opacity-45">
       {{ busy() ? 'Creating…' : 'Create account' }}
     </button>
   </form>
 
-  <p class="muted">Already registered? <a routerLink="/sign-in">Sign in</a></p>
+  <p class="mt-4 text-center text-[12.5px] text-muted">
+    Already registered? <a routerLink="/sign-in" class="text-[#6b96ff]">Sign in</a>
+  </p>
 </div>

@@ -1,16 +1,19 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { avatarBackground, initial } from '../../../domain/avatar';
-import { Contact } from '../../../domain/models';
+import { Conversation } from '../../../domain/models';
 
 @Component({
   selector: 'app-conversation-list',
+  imports: [DatePipe],
   templateUrl: './conversation-list.html',
-  styleUrl: './conversation-list.css'
+  host: { class: 'flex min-h-0 flex-1 flex-col' }
 })
 export class ConversationList {
-  readonly contacts = input.required<Contact[]>();
+  readonly conversations = input.required<Conversation[]>();
   readonly selected = input<string | null>(null);
   readonly pick = output<string>();
+  readonly browse = output<void>();
 
   protected readonly background = avatarBackground;
   protected readonly initial = initial;
@@ -21,12 +24,9 @@ export class ConversationList {
     const term = this.query().trim().toLowerCase();
 
     return term
-      ? this.contacts().filter(contact => contact.userName.toLowerCase().includes(term))
-      : this.contacts();
+      ? this.conversations().filter(row => row.userName.toLowerCase().includes(term))
+      : this.conversations();
   });
-
-  protected readonly online = computed(() => this.matching().filter(contact => contact.online));
-  protected readonly offline = computed(() => this.matching().filter(contact => !contact.online));
 
   protected search(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);

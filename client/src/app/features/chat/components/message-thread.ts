@@ -8,7 +8,7 @@ import { ChatMessage } from '../../../domain/models';
   selector: 'app-message-thread',
   imports: [DatePipe],
   templateUrl: './message-thread.html',
-  styleUrl: './message-thread.css'
+  host: { class: 'flex min-h-0 flex-1' }
 })
 export class MessageThread {
   readonly messages = input.required<ChatMessage[]>();

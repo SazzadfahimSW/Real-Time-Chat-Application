@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_BASE } from '../core/config';
-import { MessagePage, RegisterRequest, Tokens, UserResponse } from '../domain/models';
+import { ConversationDto, MessagePage, RegisterRequest, Tokens, UserResponse } from '../domain/models';
 
 @Injectable({ providedIn: 'root' })
 export class ChatApi {
@@ -19,6 +19,10 @@ export class ChatApi {
     return this.http.get<UserResponse[]>(`${API_BASE}/api/User/Get`);
   }
 
+  conversations() {
+    return this.http.get<ConversationDto[]>(`${API_BASE}/api/Messages/conversations`);
+  }
+
   history(withUser: string, limit = 50, cursor: string | null = null) {
     let params = new HttpParams().set('limit', limit);
 
@@ -34,10 +38,6 @@ export class ChatApi {
     if (cursor) params = params.set('cursor', cursor);
 
     return this.http.get<MessagePage>(`${API_BASE}/api/Messages/since`, { params });
-  }
-
-  unread() {
-    return this.http.get<Record<string, number>>(`${API_BASE}/api/Unread`);
   }
 
   clearUnread(withUser: string) {

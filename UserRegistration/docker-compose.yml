@@ -1,4 +1,4 @@
-﻿services:
+services:
   mongo:
     image: mongo:8
     container_name: chat-mongo

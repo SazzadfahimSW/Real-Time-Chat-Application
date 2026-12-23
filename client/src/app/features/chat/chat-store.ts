@@ -3,9 +3,8 @@ import { firstValueFrom } from 'rxjs';
 import { ChatApi } from '../../data/chat-api';
 import { ChatHub } from '../../data/chat-hub';
 import { Session } from '../../core/session';
-import { conversationIdFor } from '../../domain/conversation';
 import { MessageLog } from '../../domain/message-log';
-import { ChatMessage, Contact } from '../../domain/models';
+import { ChatMessage, Conversation, ConversationDto } from '../../domain/models';
 
 @Injectable()
 export class ChatStore {
@@ -18,11 +17,11 @@ export class ChatStore {
 
   private catchingUp = false;
 
-  private readonly people = signal<string[]>([]);
+  private readonly rows = signal<ConversationDto[]>([]);
   private readonly online = signal<Set<string>>(new Set());
-  private readonly unread = signal<Record<string, number>>({});
   private readonly thread = signal<ChatMessage[]>([]);
 
+  readonly directory = signal<string[]>([]);
   readonly selected = signal<string | null>(null);
   readonly loadingThread = signal(false);
   readonly olderCursor = signal<string | null>(null);
@@ -33,24 +32,16 @@ export class ChatStore {
   readonly me = this.session.userName;
   readonly messages = this.thread.asReadonly();
 
-  readonly contacts = computed<Contact[]>(() => {
-    const me = this.session.userName();
+  readonly conversations = computed<Conversation[]>(() => {
     const onlineNow = this.online();
-    const counts = this.unread();
 
-    return this.people()
-      .filter(name => name !== me)
-      .map(name => ({
-        userName: name,
-        online: onlineNow.has(name),
-        unread: me ? counts[conversationIdFor(me, name)] ?? 0 : 0
-      }))
-      .sort((a, b) =>
-        Number(b.online) - Number(a.online) || a.userName.localeCompare(b.userName));
+    return this.rows()
+      .map(row => ({ ...row, online: onlineNow.has(row.userName) }))
+      .sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt));
   });
 
   readonly totalUnread = computed(() =>
-    this.contacts().reduce((sum, contact) => sum + contact.unread, 0));
+    this.conversations().reduce((sum, row) => sum + row.unread, 0));
 
   async bootstrap(): Promise<void> {
     this.hub.messageReceived$.subscribe(message => this.onMessage(message));
@@ -68,7 +59,7 @@ export class ChatStore {
 
     this.hub.reconnected$.subscribe(() => void this.catchUp());
 
-    await this.loadDirectory();
+    await this.load();
 
     this.catchingUp = true;
 
@@ -110,6 +101,20 @@ export class ChatStore {
     await this.markRead(userName);
   }
 
+  async openWith(userName: string): Promise<void> {
+    if (!this.rows().some(row => row.userName === userName)) {
+      this.rows.update(rows => [...rows, {
+        userName,
+        lastMessage: '',
+        lastFromMe: false,
+        sentAt: new Date().toISOString(),
+        unread: 0
+      }]);
+    }
+
+    await this.select(userName);
+  }
+
   async loadOlder(): Promise<void> {
     const userName = this.selected();
     const cursor = this.olderCursor();
@@ -147,32 +152,35 @@ export class ChatStore {
 
     log.add(optimistic);
     this.thread.set(log.snapshot());
+    this.touch(recipient, optimistic, false);
 
     try {
       const stored = await this.hub.send(recipient, body, clientMessageId);
 
       log.replace(clientMessageId, stored);
       this.thread.set(log.snapshot());
+      this.touch(recipient, stored, false);
     } catch {
       this.error.set('Message could not be sent.');
     }
   }
 
-  private async loadDirectory(): Promise<void> {
+  private async load(): Promise<void> {
     try {
-      const [users, counts] = await Promise.all([
-        firstValueFrom(this.api.users()),
-        firstValueFrom(this.api.unread())
+      const [rows, users] = await Promise.all([
+        firstValueFrom(this.api.conversations()),
+        firstValueFrom(this.api.users())
       ]);
 
-      this.people.set(
+      this.rows.set(rows);
+
+      this.directory.set(
         users
           .map(user => user.userName)
-          .filter((name): name is string => name !== null && name.length > 0));
-
-      this.unread.set(counts);
+          .filter((name): name is string => !!name && name !== this.session.userName())
+          .sort((a, b) => a.localeCompare(b)));
     } catch {
-      this.error.set('Could not load the user list.');
+      this.error.set('Could not load your conversations.');
     }
   }
 
@@ -225,29 +233,34 @@ export class ChatStore {
 
     if (!this.logFor(other).add(message)) return;
 
-    if (message.from !== me && this.selected() !== other) {
-      const key = conversationIdFor(me, other);
+    const counts = message.from !== me && this.selected() !== other;
 
-      this.unread.update(counts => ({ ...counts, [key]: (counts[key] ?? 0) + 1 }));
-    }
+    this.touch(other, message, counts);
+  }
 
-    if (!this.people().includes(other)) {
-      this.people.update(list => [...list, other]);
-    }
+  private touch(partner: string, message: ChatMessage, counts: boolean): void {
+    const me = this.session.userName();
+
+    this.rows.update(rows => {
+      const existing = rows.find(row => row.userName === partner);
+
+      const updated: ConversationDto = {
+        userName: partner,
+        lastMessage: message.text,
+        lastFromMe: message.from === me,
+        sentAt: message.sentAt,
+        unread: (existing?.unread ?? 0) + (counts ? 1 : 0)
+      };
+
+      return existing
+        ? rows.map(row => (row.userName === partner ? updated : row))
+        : [...rows, updated];
+    });
   }
 
   private async markRead(userName: string): Promise<void> {
-    const me = this.session.userName();
-
-    if (!me) return;
-
-    const key = conversationIdFor(me, userName);
-
-    this.unread.update(counts => {
-      const next = { ...counts };
-      delete next[key];
-      return next;
-    });
+    this.rows.update(rows =>
+      rows.map(row => (row.userName === userName ? { ...row, unread: 0 } : row)));
 
     try {
       await firstValueFrom(this.api.clearUnread(userName));

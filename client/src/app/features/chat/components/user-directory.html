@@ -1,0 +1,34 @@
+<div class="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-[12vh]"
+     (click)="dismiss.emit()" (keydown)="onKeydown($event)" tabindex="-1">
+  <div class="w-full max-w-md overflow-hidden rounded-2xl border border-edge bg-surface-1 shadow-2xl"
+       (click)="$event.stopPropagation()">
+    <header class="flex items-center justify-between border-b border-edge px-4 py-3">
+      <h2 class="text-sm font-semibold tracking-tight">New message</h2>
+      <button type="button" (click)="dismiss.emit()"
+              class="grid size-7 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="p-3">
+      <input autofocus placeholder="Search people" [value]="query()" (input)="search($event)"
+             class="w-full rounded-lg border border-edge bg-surface-0 px-3 py-2 text-[13px] text-ink
+                    placeholder:text-faint focus:border-edge-focus focus:outline-none" />
+    </div>
+
+    <div class="max-h-[46vh] overflow-y-auto px-2 pb-3">
+      @for (name of matching(); track name) {
+        <button type="button" (click)="choose.emit(name)"
+                class="flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-surface-2">
+          <span class="grid size-[30px] shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
+                [style.background]="background(name)">{{ initial(name) }}</span>
+          <span class="truncate text-[13.5px]">{{ name }}</span>
+        </button>
+      } @empty {
+        <p class="px-2.5 py-5 text-center text-[12.5px] text-muted">Nobody matches that.</p>
+      }
+    </div>
+  </div>
+</div>

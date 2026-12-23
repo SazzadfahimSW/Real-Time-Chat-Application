@@ -32,10 +32,16 @@ export interface MessagePage {
   hasMore: boolean;
 }
 
-export type ConnectionState = 'offline' | 'connecting' | 'online' | 'reconnecting';
-
-export interface Contact {
+export interface ConversationDto {
   userName: string;
-  online: boolean;
+  lastMessage: string;
+  lastFromMe: boolean;
+  sentAt: string;
   unread: number;
 }
+
+export interface Conversation extends ConversationDto {
+  online: boolean;
+}
+
+export type ConnectionState = 'offline' | 'connecting' | 'online' | 'reconnecting';
