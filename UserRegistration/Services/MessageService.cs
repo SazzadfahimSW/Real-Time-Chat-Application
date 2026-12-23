@@ -68,6 +68,28 @@ namespace UserRegistration.Services
             }
         }
 
+        public async Task<List<ConversationSummary>> ConversationsAsync(string userName, int limit)
+        {
+            var size = limit <= 0 ? DefaultPageSize : Math.Min(limit, MaxPageSize);
+
+            return await _messages.Aggregate()
+                .Match(Builders<Message>.Filter.AnyEq(
+                    x => x.Participants, userName.ToLowerInvariant()))
+                .SortByDescending(x => x.SentAt)
+                .ThenByDescending(x => x.Id)
+                .Group(x => x.ConversationId, group => new ConversationSummary
+                {
+                    ConversationId = group.Key,
+                    From = group.First().From,
+                    To = group.First().To,
+                    Text = group.First().Text,
+                    SentAt = group.First().SentAt
+                })
+                .SortByDescending(x => x.SentAt)
+                .Limit(size)
+                .ToListAsync();
+        }
+
         public async Task<(List<Message> Items, string? NextCursor, bool HasMore)> HistoryAsync(
             string conversationId, int limit, string? cursor)
         {

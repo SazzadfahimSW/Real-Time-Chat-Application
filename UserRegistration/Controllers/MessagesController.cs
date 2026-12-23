@@ -12,11 +12,40 @@ namespace UserRegistration.Controllers
     {
         private readonly MessageService _messageService;
         private readonly UserService _userService;
+        private readonly UnreadService _unreadService;
 
-        public MessagesController(MessageService messageService, UserService userService)
+        public MessagesController(
+            MessageService messageService, UserService userService, UnreadService unreadService)
         {
             _messageService = messageService;
             _userService = userService;
+            _unreadService = unreadService;
+        }
+
+        [HttpGet("conversations")]
+        public async Task<ActionResult<List<ConversationDto>>> Conversations(
+            [FromQuery] int limit = MessageService.DefaultPageSize)
+        {
+            var me = User.Identity?.Name;
+
+            if (string.IsNullOrEmpty(me)) return Unauthorized();
+
+            var summaries = await _messageService.ConversationsAsync(me, limit);
+            var unread = await _unreadService.CountsAsync(me);
+
+            return summaries.Select(summary =>
+            {
+                var mine = string.Equals(summary.From, me, StringComparison.OrdinalIgnoreCase);
+
+                return new ConversationDto
+                {
+                    UserName = mine ? summary.To : summary.From,
+                    LastMessage = summary.Text,
+                    LastFromMe = mine,
+                    SentAt = summary.SentAt,
+                    Unread = unread.GetValueOrDefault(summary.ConversationId)
+                };
+            }).ToList();
         }
 
         [HttpGet("since")]
