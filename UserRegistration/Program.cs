@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using MongoDB.Driver;
 using StackExchange.Redis;
 using System.Text;
 using UserRegistration.Hubs;
@@ -35,6 +37,9 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.Configure<DatabaseSetting>(builder.Configuration.GetSection("UserReg"));
+
+builder.Services.AddSingleton<IMongoClient>(provider =>
+    new MongoClient(provider.GetRequiredService<IOptions<DatabaseSetting>>().Value.ConnectionString));
 
 builder.Services.AddSingleton<IConnectionMultiplexer>(
     ConnectionMultiplexer.Connect(redisConnection));

@@ -12,9 +12,8 @@ namespace UserRegistration.Services
 
         private readonly IMongoCollection<User> _usersCollection;
 
-        public UserService(IOptions<DatabaseSetting> dbSetting)
+        public UserService(IMongoClient client, IOptions<DatabaseSetting> dbSetting)
         {
-            var client = new MongoClient(dbSetting.Value.ConnectionString);
             var db = client.GetDatabase(dbSetting.Value.DatabaseName);
             _usersCollection = db.GetCollection<User>(dbSetting.Value.UserCollectionName);
         }

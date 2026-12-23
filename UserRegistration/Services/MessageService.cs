@@ -11,13 +11,11 @@ namespace UserRegistration.Services
 
         private readonly IMongoCollection<Message> _messages;
 
-        public MessageService(IOptions<DatabaseSetting> dbSetting)
+        public MessageService(IMongoClient client, IOptions<DatabaseSetting> dbSetting)
         {
-            var client = new MongoClient(dbSetting.Value.ConnectionString);
             var db = client.GetDatabase(dbSetting.Value.DatabaseName);
             _messages = db.GetCollection<Message>(dbSetting.Value.MessageCollectionName);
         }
-
         public IMongoCollection<Message> Messages() => _messages;
 
         public static string ConversationIdFor(string a, string b)
