@@ -1,5 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, ElementRef, effect, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, input, output, viewChild } from '@angular/core';
+import { avatarBackground, initial } from '../../../domain/avatar';
+import { groupMessages } from '../../../domain/grouping';
 import { ChatMessage } from '../../../domain/models';
 
 @Component({
@@ -15,6 +17,12 @@ export class MessageThread {
   readonly hasOlder = input(false);
   readonly older = output<void>();
 
+  protected readonly background = avatarBackground;
+  protected readonly initial = initial;
+
+  protected readonly sections = computed(() =>
+    groupMessages(this.messages(), this.me(), new Date()));
+
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
 
   constructor() {
@@ -25,13 +33,5 @@ export class MessageThread {
 
       if (element) setTimeout(() => (element.scrollTop = element.scrollHeight));
     });
-  }
-
-  protected isMine(message: ChatMessage): boolean {
-    return message.from === this.me();
-  }
-
-  protected isPending(message: ChatMessage): boolean {
-    return message.id === null;
   }
 }

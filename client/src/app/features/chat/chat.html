@@ -1,16 +1,25 @@
 <div class="shell">
   <aside class="sidebar">
     <header class="sidebar-head">
+      <span class="av" [style.background]="background(store.me())">
+        {{ initial(store.me()) }}
+        <i class="pres" [class.on]="store.connection() === 'online'"></i>
+      </span>
+
       <div class="identity">
-        <span class="avatar">{{ (store.me() ?? '?').charAt(0).toUpperCase() }}</span>
-        <div class="identity-text">
-          <strong>{{ store.me() }}</strong>
-          <span class="status status-{{ store.connection() }}">
-            <i class="dot"></i>{{ connectionLabel() }}
-          </span>
-        </div>
+        <strong>{{ store.me() }}</strong>
+        <span class="status status-{{ store.connection() }}">
+          <i class="dot"></i>{{ connectionLabel() }}
+        </span>
       </div>
-      <button type="button" class="ghost" (click)="signOut()">Sign out</button>
+
+      <button type="button" class="iconbtn" title="Sign out" (click)="signOut()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <path d="M16 17l5-5-5-5M21 12H9" />
+        </svg>
+      </button>
     </header>
 
     <app-conversation-list
@@ -20,10 +29,16 @@
   </aside>
 
   <main class="main">
-    @if (store.selected(); as partner) {
-      <header class="thread-head">
-        <span class="avatar small">{{ partner.charAt(0).toUpperCase() }}</span>
-        <h2>{{ partner }}</h2>
+    @if (partner(); as who) {
+      <header class="thead">
+        <span class="av sm" [style.background]="background(who.userName)">
+          {{ initial(who.userName) }}
+          <i class="pres" [class.on]="who.online"></i>
+        </span>
+        <div>
+          <h2>{{ who.userName }}</h2>
+          <p>{{ who.online ? 'Active now' : 'Offline' }}</p>
+        </div>
       </header>
 
       <app-message-thread
@@ -34,6 +49,7 @@
         (older)="store.loadOlder()" />
 
       <app-message-composer
+        [recipient]="who.userName"
         [disabled]="store.connection() !== 'online'"
         (send)="store.send($event)" />
     } @else {
@@ -46,7 +62,7 @@
     @if (store.error(); as message) {
       <div class="banner" role="alert">
         {{ message }}
-        <button type="button" class="ghost" (click)="store.error.set(null)">Dismiss</button>
+        <button type="button" (click)="store.error.set(null)">Dismiss</button>
       </div>
     }
   </main>

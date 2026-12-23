@@ -1,12 +1,18 @@
-<form class="composer" (submit)="$event.preventDefault(); submit()">
-  <textarea
-    rows="1"
-    placeholder="Write a message…"
-    [ngModel]="draft()"
-    (ngModelChange)="draft.set($event)"
-    [disabled]="disabled()"
-    (keydown)="onKeydown($event)"
-    name="draft"></textarea>
+<form class="comp" (submit)="$event.preventDefault(); submit()">
+  <div class="field">
+    <textarea
+      rows="1"
+      [placeholder]="'Message ' + recipient()"
+      [value]="draft()"
+      [disabled]="disabled()"
+      (input)="update($event)"
+      (keydown)="onKeydown($event)"></textarea>
+  </div>
 
-  <button type="submit" [disabled]="disabled() || !draft().trim()">Send</button>
+  <button type="submit" class="send" [disabled]="disabled() || !draft().trim()" aria-label="Send">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 12l16-8-6 16-2.5-6.5L4 12z" />
+    </svg>
+  </button>
 </form>

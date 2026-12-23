@@ -1,19 +1,34 @@
 <div class="thread" #scroller>
   @if (hasOlder()) {
-    <button type="button" class="ghost older" (click)="older.emit()">Load earlier messages</button>
+    <button type="button" class="older" (click)="older.emit()">Load earlier messages</button>
   }
 
   @if (loading()) {
     <p class="note">Loading…</p>
   }
 
-  @for (message of messages(); track message.clientMessageId) {
-    <div class="line" [class.mine]="isMine(message)">
-      <div class="bubble" [class.pending]="isPending(message)">
-        <p class="text">{{ message.text }}</p>
-        <time [attr.datetime]="message.sentAt">{{ message.sentAt | date: 'shortTime' }}</time>
+  @for (section of sections(); track section.key) {
+    <div class="daysep"><span>{{ section.label }}</span></div>
+
+    @for (group of section.groups; track group.key) {
+      <div class="grp" [class.mine]="group.mine">
+        @if (!group.mine) {
+          <span class="av sm" [style.background]="background(group.from)">
+            {{ initial(group.from) }}
+          </span>
+        }
+
+        <div class="stack">
+          @for (message of group.messages; track message.clientMessageId) {
+            <div class="bub" [class.pending]="message.id === null">{{ message.text }}</div>
+          }
+        </div>
+
+        <span class="stamp">
+          {{ group.pending ? 'sending…' : (group.stamp | date: 'shortTime') }}
+        </span>
       </div>
-    </div>
+    }
   } @empty {
     @if (!loading()) {
       <p class="note">No messages yet. Say something.</p>

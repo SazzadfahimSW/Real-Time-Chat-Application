@@ -1,21 +1,46 @@
+<div class="search">
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+    <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
+  </svg>
+  <input placeholder="Search people" [value]="query()" (input)="search($event)" />
+</div>
+
 <nav class="list">
-  @for (contact of contacts(); track contact.userName) {
-    <button
-      type="button"
-      class="row"
-      [class.active]="contact.userName === selected()"
-      (click)="pick.emit(contact.userName)">
-      <span class="avatar small" [class.is-online]="contact.online">
-        {{ contact.userName.charAt(0).toUpperCase() }}
-      </span>
+  @if (online().length > 0) {
+    <p class="sec">Online — {{ online().length }}</p>
 
-      <span class="name">{{ contact.userName }}</span>
+    @for (contact of online(); track contact.userName) {
+      <button type="button" class="row" [class.active]="contact.userName === selected()"
+              (click)="pick.emit(contact.userName)">
+        <span class="av sm" [style.background]="background(contact.userName)">
+          {{ initial(contact.userName) }}<i class="pres on"></i>
+        </span>
+        <span class="who">{{ contact.userName }}</span>
+        @if (contact.unread > 0) {
+          <span class="badge">{{ contact.unread > 99 ? '99+' : contact.unread }}</span>
+        }
+      </button>
+    }
+  }
 
-      @if (contact.unread > 0) {
-        <span class="badge">{{ contact.unread > 99 ? '99+' : contact.unread }}</span>
-      }
-    </button>
-  } @empty {
-    <p class="none">No other users yet.</p>
+  @if (offline().length > 0) {
+    <p class="sec">Offline — {{ offline().length }}</p>
+
+    @for (contact of offline(); track contact.userName) {
+      <button type="button" class="row" [class.active]="contact.userName === selected()"
+              (click)="pick.emit(contact.userName)">
+        <span class="av sm" [style.background]="background(contact.userName)">
+          {{ initial(contact.userName) }}<i class="pres"></i>
+        </span>
+        <span class="who">{{ contact.userName }}</span>
+        @if (contact.unread > 0) {
+          <span class="badge">{{ contact.unread > 99 ? '99+' : contact.unread }}</span>
+        }
+      </button>
+    }
+  }
+
+  @if (matching().length === 0) {
+    <p class="none">{{ query() ? 'Nobody matches that.' : 'No other users yet.' }}</p>
   }
 </nav>
