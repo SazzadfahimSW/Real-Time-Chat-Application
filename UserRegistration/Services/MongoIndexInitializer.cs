@@ -1,3 +1,4 @@
+using MongoDB.Bson;
 using MongoDB.Driver;
 using UserRegistration.Models;
 
@@ -7,11 +8,16 @@ namespace UserRegistration.Services
     {
         private readonly UserService _userService;
         private readonly MessageService _messageService;
+        private readonly ConversationService _conversationService;
 
-        public MongoIndexInitializer(UserService userService, MessageService messageService)
+        public MongoIndexInitializer(
+            UserService userService,
+            MessageService messageService,
+            ConversationService conversationService)
         {
             _userService = userService;
             _messageService = messageService;
+            _conversationService = conversationService;
         }
 
         public async Task StartAsync(CancellationToken cancellationToken)
@@ -36,6 +42,22 @@ namespace UserRegistration.Services
                     })
             };
 
+            var conversationIndexes = new[]
+            {
+                new CreateIndexModel<Conversation>(
+                    Builders<Conversation>.IndexKeys.Ascending(x => x.DirectKey),
+                    new CreateIndexOptions<Conversation>
+                    {
+                        Name = "ux_conversation_direct",
+                        Unique = true,
+                        PartialFilterExpression =
+                            Builders<Conversation>.Filter.Type(x => x.DirectKey, BsonType.String)
+                    }),
+                new CreateIndexModel<Conversation>(
+                    Builders<Conversation>.IndexKeys.Ascending(x => x.Members),
+                    new CreateIndexOptions { Name = "ix_conversation_members" })
+            };
+
             var messageIndexes = new[]
             {
                 new CreateIndexModel<Message>(
@@ -46,19 +68,16 @@ namespace UserRegistration.Services
                     new CreateIndexOptions { Name = "ix_message_conversation_sentat" }),
                 new CreateIndexModel<Message>(
                     Builders<Message>.IndexKeys
-                        .Ascending(x => x.Participants)
-                        .Ascending(x => x.SentAt)
-                        .Ascending(x => x.Id),
-                    new CreateIndexOptions { Name = "ix_message_participants_sentat" }),
-                new CreateIndexModel<Message>(
-                    Builders<Message>.IndexKeys
                         .Ascending(x => x.ConversationId)
                         .Ascending(x => x.ClientMessageId),
                     new CreateIndexOptions { Name = "ux_message_client_id", Unique = true })
             };
 
             await _userService.Users().Indexes.CreateManyAsync(userIndexes, cancellationToken);
-            await _messageService.Messages().Indexes.CreateManyAsync(messageIndexes, cancellationToken);
+            await _conversationService.Conversations().Indexes
+                .CreateManyAsync(conversationIndexes, cancellationToken);
+            await _messageService.Messages().Indexes
+                .CreateManyAsync(messageIndexes, cancellationToken);
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

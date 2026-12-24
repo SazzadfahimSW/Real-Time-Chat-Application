@@ -26,14 +26,14 @@ namespace UserRegistration.Controllers
             return await _unread.CountsAsync(me);
         }
 
-        [HttpDelete("{withUser}")]
-        public async Task<IActionResult> Clear(string withUser)
+        [HttpDelete("{conversationId}")]
+        public async Task<IActionResult> Clear(string conversationId)
         {
             var me = User.Identity?.Name;
 
             if (string.IsNullOrEmpty(me)) return Unauthorized();
 
-            await _unread.ClearAsync(me, MessageService.ConversationIdFor(me, withUser));
+            await _unread.ClearAsync(me, conversationId);
 
             return NoContent();
         }

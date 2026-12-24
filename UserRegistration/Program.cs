@@ -56,6 +56,7 @@ builder.Services.AddHostedService<MongoIndexInitializer>();
 builder.Services.AddHostedService<PresenceStartupCleanup>();
 builder.Services.AddHostedService<UnreadCountConsumer>();
 builder.Services.AddControllers();
+builder.Services.AddSingleton<ConversationService>();
 
 builder.Services
     .AddSignalR()

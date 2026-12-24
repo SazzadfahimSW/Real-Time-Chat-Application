@@ -13,18 +13,18 @@ namespace UserRegistration.Hubs
 
         private readonly PresenceTracker _presence;
         private readonly MessageService _messages;
-        private readonly UserService _users;
+        private readonly ConversationService _conversations;
         private readonly EventPublisher _publisher;
 
         public ChatHub(
             PresenceTracker presence,
             MessageService messages,
-            UserService users,
+            ConversationService conversations,
             EventPublisher publisher)
         {
             _presence = presence;
             _messages = messages;
-            _users = users;
+            _conversations = conversations;
             _publisher = publisher;
         }
 
@@ -50,10 +50,10 @@ namespace UserRegistration.Hubs
             await base.OnDisconnectedAsync(exception);
         }
 
-        public async Task<MessageDto> SendToUser(string recipient, string text, string? clientMessageId)
+        public async Task<MessageDto> Send(string conversationId, string text, string? clientMessageId)
         {
-            if (string.IsNullOrWhiteSpace(recipient))
-                throw new HubException("Recipient is required");
+            if (string.IsNullOrWhiteSpace(conversationId))
+                throw new HubException("Conversation is required");
 
             if (string.IsNullOrWhiteSpace(text))
                 throw new HubException("Message text is required");
@@ -63,28 +63,30 @@ namespace UserRegistration.Hubs
 
             var sender = UserName();
 
-            var target = await _users.FindByUserNameAsync(recipient)
-                ?? throw new HubException("Recipient does not exist");
+            var conversation = await _conversations.GetIfMemberAsync(conversationId, sender)
+                ?? throw new HubException("Conversation not found");
 
-            var stored = await _messages.AppendAsync(sender, target.UserName!, text, clientMessageId);
+            var stored = await _messages.AppendAsync(
+                conversation.Id!, sender, text.Trim(), clientMessageId);
 
             var dto = new MessageDto
             {
                 Id = stored.Id,
+                ConversationId = stored.ConversationId,
                 From = stored.From,
-                To = stored.To,
                 Text = stored.Text,
                 SentAt = stored.SentAt,
                 ClientMessageId = stored.ClientMessageId
             };
 
-            var recipientConnections = await _presence.ConnectionsForAsync(target.UserName!);
-            var senderConnections = await _presence.ConnectionsForAsync(sender);
+            var connections = new List<string>();
 
-            var targets = recipientConnections
-                .Concat(senderConnections)
+            foreach (var member in conversation.Members)
+                connections.AddRange(await _presence.ConnectionsForAsync(member));
+
+            var targets = connections
                 .Distinct(StringComparer.Ordinal)
-                .Where(x => !string.Equals(x, Context.ConnectionId, StringComparison.Ordinal))
+                .Where(id => !string.Equals(id, Context.ConnectionId, StringComparison.Ordinal))
                 .ToArray();
 
             if (targets.Length > 0)
@@ -95,7 +97,6 @@ namespace UserRegistration.Hubs
                 MessageId = stored.Id!,
                 ConversationId = stored.ConversationId,
                 From = stored.From,
-                To = stored.To,
                 SentAt = stored.SentAt
             });
 

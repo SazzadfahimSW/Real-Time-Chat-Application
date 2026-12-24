@@ -11,41 +11,12 @@ namespace UserRegistration.Controllers
     public class MessagesController : ControllerBase
     {
         private readonly MessageService _messageService;
-        private readonly UserService _userService;
-        private readonly UnreadService _unreadService;
+        private readonly ConversationService _conversations;
 
-        public MessagesController(
-            MessageService messageService, UserService userService, UnreadService unreadService)
+        public MessagesController(MessageService messageService, ConversationService conversations)
         {
             _messageService = messageService;
-            _userService = userService;
-            _unreadService = unreadService;
-        }
-
-        [HttpGet("conversations")]
-        public async Task<ActionResult<List<ConversationDto>>> Conversations(
-            [FromQuery] int limit = MessageService.DefaultPageSize)
-        {
-            var me = User.Identity?.Name;
-
-            if (string.IsNullOrEmpty(me)) return Unauthorized();
-
-            var summaries = await _messageService.ConversationsAsync(me, limit);
-            var unread = await _unreadService.CountsAsync(me);
-
-            return summaries.Select(summary =>
-            {
-                var mine = string.Equals(summary.From, me, StringComparison.OrdinalIgnoreCase);
-
-                return new ConversationDto
-                {
-                    UserName = mine ? summary.To : summary.From,
-                    LastMessage = summary.Text,
-                    LastFromMe = mine,
-                    SentAt = summary.SentAt,
-                    Unread = unread.GetValueOrDefault(summary.ConversationId)
-                };
-            }).ToList();
+            _conversations = conversations;
         }
 
         [HttpGet("since")]
@@ -57,9 +28,11 @@ namespace UserRegistration.Controllers
 
             if (string.IsNullOrEmpty(me)) return Unauthorized();
 
+            var ids = (await _conversations.ForUserAsync(me)).Select(x => x.Id!).ToList();
+
             try
             {
-                var (items, next, hasMore) = await _messageService.SinceAsync(me, limit, cursor);
+                var (items, next, hasMore) = await _messageService.SinceAsync(ids, limit, cursor);
 
                 return Page(items, next, hasMore);
             }
@@ -69,9 +42,9 @@ namespace UserRegistration.Controllers
             }
         }
 
-        [HttpGet("{withUser}")]
+        [HttpGet("{conversationId}")]
         public async Task<ActionResult<MessagePageDto>> History(
-            string withUser,
+            string conversationId,
             [FromQuery] int limit = MessageService.DefaultPageSize,
             [FromQuery] string? cursor = null)
         {
@@ -79,10 +52,8 @@ namespace UserRegistration.Controllers
 
             if (string.IsNullOrEmpty(me)) return Unauthorized();
 
-            if (await _userService.FindByUserNameAsync(withUser) is null)
+            if (await _conversations.GetIfMemberAsync(conversationId, me) is null)
                 return NotFound();
-
-            var conversationId = MessageService.ConversationIdFor(me, withUser);
 
             try
             {
@@ -104,8 +75,8 @@ namespace UserRegistration.Controllers
                 Items = items.Select(x => new MessageDto
                 {
                     Id = x.Id,
+                    ConversationId = x.ConversationId,
                     From = x.From,
-                    To = x.To,
                     Text = x.Text,
                     SentAt = x.SentAt,
                     ClientMessageId = x.ClientMessageId

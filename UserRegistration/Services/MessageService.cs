@@ -16,31 +16,16 @@ namespace UserRegistration.Services
             var db = client.GetDatabase(dbSetting.Value.DatabaseName);
             _messages = db.GetCollection<Message>(dbSetting.Value.MessageCollectionName);
         }
+
         public IMongoCollection<Message> Messages() => _messages;
 
-        public static string ConversationIdFor(string a, string b)
-        {
-            var left = a.ToLowerInvariant();
-            var right = b.ToLowerInvariant();
-
-            return string.CompareOrdinal(left, right) <= 0
-                ? $"{left}:{right}"
-                : $"{right}:{left}";
-        }
-
         public async Task<Message> AppendAsync(
-            string from, string to, string text, string? clientMessageId)
+            string conversationId, string from, string text, string? clientMessageId)
         {
-            var participants = new[] { from.ToLowerInvariant(), to.ToLowerInvariant() }
-                .Distinct()
-                .ToList();
-
             var message = new Message
             {
-                ConversationId = ConversationIdFor(from, to),
-                Participants = participants,
+                ConversationId = conversationId,
                 From = from,
-                To = to,
                 Text = text,
                 SentAt = DateTime.UtcNow,
                 ClientMessageId = string.IsNullOrWhiteSpace(clientMessageId)
@@ -58,7 +43,7 @@ namespace UserRegistration.Services
             {
                 var existing = await _messages
                     .Find(Builders<Message>.Filter.And(
-                        Builders<Message>.Filter.Eq(x => x.ConversationId, message.ConversationId),
+                        Builders<Message>.Filter.Eq(x => x.ConversationId, conversationId),
                         Builders<Message>.Filter.Eq(x => x.ClientMessageId, message.ClientMessageId)))
                     .FirstOrDefaultAsync();
 
@@ -66,25 +51,25 @@ namespace UserRegistration.Services
             }
         }
 
-        public async Task<List<ConversationSummary>> ConversationsAsync(string userName, int limit)
+        public async Task<List<Message>> LatestPerConversationAsync(IEnumerable<string> conversationIds)
         {
-            var size = limit <= 0 ? DefaultPageSize : Math.Min(limit, MaxPageSize);
+            var ids = conversationIds.ToList();
+
+            if (ids.Count == 0) return [];
 
             return await _messages.Aggregate()
-                .Match(Builders<Message>.Filter.AnyEq(
-                    x => x.Participants, userName.ToLowerInvariant()))
+                .Match(Builders<Message>.Filter.In(x => x.ConversationId, ids))
                 .SortByDescending(x => x.SentAt)
                 .ThenByDescending(x => x.Id)
-                .Group(x => x.ConversationId, group => new ConversationSummary
+                .Group(x => x.ConversationId, group => new Message
                 {
+                    Id = group.First().Id,
                     ConversationId = group.Key,
                     From = group.First().From,
-                    To = group.First().To,
                     Text = group.First().Text,
-                    SentAt = group.First().SentAt
+                    SentAt = group.First().SentAt,
+                    ClientMessageId = group.First().ClientMessageId
                 })
-                .SortByDescending(x => x.SentAt)
-                .Limit(size)
                 .ToListAsync();
         }
 
@@ -124,12 +109,14 @@ namespace UserRegistration.Services
         }
 
         public async Task<(List<Message> Items, string? NextCursor, bool HasMore)> SinceAsync(
-            string userName, int limit, string? cursor)
+            IEnumerable<string> conversationIds, int limit, string? cursor)
         {
             var size = PageSize(limit);
+            var ids = conversationIds.ToList();
 
-            var filter = Builders<Message>.Filter.AnyEq(
-                x => x.Participants, userName.ToLowerInvariant());
+            if (ids.Count == 0) return ([], cursor, false);
+
+            var filter = Builders<Message>.Filter.In(x => x.ConversationId, ids);
 
             if (cursor is not null)
             {

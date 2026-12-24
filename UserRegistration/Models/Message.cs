@@ -8,17 +8,11 @@ namespace UserRegistration.Models
         [BsonRepresentation(BsonType.ObjectId), BsonId]
         public string? Id { get; set; }
 
-        [BsonElement]
+        [BsonRepresentation(BsonType.ObjectId), BsonElement]
         public string ConversationId { get; set; } = string.Empty;
 
         [BsonElement]
-        public List<string> Participants { get; set; } = [];
-
-        [BsonElement]
         public string From { get; set; } = string.Empty;
-
-        [BsonElement]
-        public string To { get; set; } = string.Empty;
 
         [BsonElement]
         public string Text { get; set; } = string.Empty;

@@ -9,13 +9,18 @@ namespace UserRegistration.Messaging
     {
         private readonly RabbitConnection _rabbit;
         private readonly UnreadService _unread;
+        private readonly ConversationService _conversations;
         private readonly ILogger<UnreadCountConsumer> _logger;
 
         public UnreadCountConsumer(
-            RabbitConnection rabbit, UnreadService unread, ILogger<UnreadCountConsumer> logger)
+            RabbitConnection rabbit,
+            UnreadService unread,
+            ConversationService conversations,
+            ILogger<UnreadCountConsumer> logger)
         {
             _rabbit = rabbit;
             _unread = unread;
+            _conversations = conversations;
             _logger = logger;
         }
 
@@ -68,13 +73,19 @@ namespace UserRegistration.Messaging
                     var payload = JsonSerializer.Deserialize<MessageSentEvent>(ea.Body.Span)
                         ?? throw new InvalidOperationException("Empty payload");
 
-                    if (string.IsNullOrWhiteSpace(payload.To)
-                        || string.IsNullOrWhiteSpace(payload.ConversationId))
-                    {
-                        throw new InvalidOperationException("Payload missing To or ConversationId");
-                    }
+                    if (string.IsNullOrWhiteSpace(payload.ConversationId))
+                        throw new InvalidOperationException("Payload missing ConversationId");
 
-                    await _unread.IncrementAsync(payload.To, payload.ConversationId);
+                    var conversation = await _conversations.GetAsync(payload.ConversationId)
+                        ?? throw new InvalidOperationException("Conversation no longer exists");
+
+                    foreach (var member in conversation.Members)
+                    {
+                        if (string.Equals(member, payload.From, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        await _unread.IncrementAsync(member, payload.ConversationId);
+                    }
 
                     await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, stoppingToken);
                 }
