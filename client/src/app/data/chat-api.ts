@@ -1,7 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_BASE } from '../core/config';
-import { Conversation, MessagePage, RegisterRequest, Tokens, UserResponse } from '../domain/models';
+import {
+  Conversation, MessagePage, RegisterRequest, Tokens, UploadTicket, UserResponse
+} from '../domain/models';
 
 @Injectable({ providedIn: 'root' })
 export class ChatApi {
@@ -48,8 +50,7 @@ export class ChatApi {
 
     if (cursor) params = params.set('cursor', cursor);
 
-    return this.http.get<MessagePage>(
-      `${API_BASE}/api/Messages/${conversationId}`, { params });
+    return this.http.get<MessagePage>(`${API_BASE}/api/Messages/${conversationId}`, { params });
   }
 
   since(cursor: string | null, limit = 100) {
@@ -62,5 +63,25 @@ export class ChatApi {
 
   clearUnread(conversationId: string) {
     return this.http.delete<void>(`${API_BASE}/api/Unread/${conversationId}`);
+  }
+
+  uploadTicket(conversationId: string, file: File) {
+    return this.http.post<UploadTicket>(`${API_BASE}/api/Attachments/ticket`, {
+      conversationId,
+      fileName: file.name,
+      contentType: file.type,
+      size: file.size
+    });
+  }
+
+  upload(ticket: UploadTicket, file: File) {
+    return this.http.put(ticket.uploadUrl, file, {
+      headers: { 'Content-Type': ticket.contentType },
+      responseType: 'text'
+    });
+  }
+
+  attachmentLink(key: string) {
+    return this.http.get<{ url: string }>(`${API_BASE}/api/Attachments/link/${key}`);
   }
 }

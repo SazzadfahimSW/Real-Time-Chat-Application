@@ -23,7 +23,39 @@
           <div class="mb-3 flex flex-row-reverse items-end gap-2.5">
             <div class="flex max-w-[min(32rem,75%)] flex-col items-end gap-0.5">
               @for (message of group.messages; track message.clientMessageId; let last = $last) {
-                @if (last) {
+                @if (message.attachment; as file) {
+                  <div class="overflow-hidden rounded-2xl bg-brand"
+                       [style.opacity]="message.id === null ? 0.55 : 1">
+                    @if (file.isImage && attachmentUrls()[file.key]) {
+                      <a [href]="attachmentUrls()[file.key]" target="_blank" rel="noopener">
+                        <img [src]="attachmentUrls()[file.key]" [alt]="file.fileName"
+                             class="max-h-72 w-full object-cover" />
+                      </a>
+                    } @else if (file.isImage) {
+                      <div class="grid h-40 w-64 place-items-center bg-white/10 text-xs text-white/70">
+                        Loading image…
+                      </div>
+                    } @else {
+                      <a class="flex items-center gap-2.5 px-3.5 py-2.5 text-white"
+                         [href]="attachmentUrls()[file.key] || null" target="_blank" rel="noopener">
+                        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-white/15">
+                          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <path d="M14 2v6h6" />
+                          </svg>
+                        </span>
+                        <span class="min-w-0">
+                          <span class="block truncate text-[13px]">{{ file.fileName }}</span>
+                          <span class="block text-[11px] text-white/70">{{ size(file.size) }}</span>
+                        </span>
+                      </a>
+                    }
+                    @if (message.text) {
+                      <p class="px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap text-white wrap-anywhere">{{ message.text }}</p>
+                    }
+                  </div>
+                } @else if (last) {
                   <div class="rounded-2xl rounded-br-md bg-brand px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap text-white wrap-anywhere"
                        [style.opacity]="message.id === null ? 0.55 : 1">{{ message.text }}</div>
                 } @else {
@@ -40,18 +72,52 @@
           <div class="mb-3 flex items-end gap-2.5">
             <span class="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-white"
                   [style.background]="background(group.from)">{{ initial(group.from) }}</span>
+
             <div class="flex max-w-[min(32rem,75%)] flex-col gap-0.5">
               @if (showSender()) {
                 <span class="mb-0.5 ml-1 text-[11px] font-medium text-muted">{{ group.from }}</span>
               }
+
               @for (message of group.messages; track message.clientMessageId; let last = $last) {
-                @if (last) {
+                @if (message.attachment; as file) {
+                  <div class="overflow-hidden rounded-2xl bg-surface-2">
+                    @if (file.isImage && attachmentUrls()[file.key]) {
+                      <a [href]="attachmentUrls()[file.key]" target="_blank" rel="noopener">
+                        <img [src]="attachmentUrls()[file.key]" [alt]="file.fileName"
+                             class="max-h-72 w-full object-cover" />
+                      </a>
+                    } @else if (file.isImage) {
+                      <div class="grid h-40 w-64 place-items-center bg-surface-3 text-xs text-muted">
+                        Loading image…
+                      </div>
+                    } @else {
+                      <a class="flex items-center gap-2.5 px-3.5 py-2.5"
+                         [href]="attachmentUrls()[file.key] || null" target="_blank" rel="noopener">
+                        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-3 text-muted">
+                          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <path d="M14 2v6h6" />
+                          </svg>
+                        </span>
+                        <span class="min-w-0">
+                          <span class="block truncate text-[13px]">{{ file.fileName }}</span>
+                          <span class="block text-[11px] text-faint">{{ size(file.size) }}</span>
+                        </span>
+                      </a>
+                    }
+                    @if (message.text) {
+                      <p class="px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{{ message.text }}</p>
+                    }
+                  </div>
+                } @else if (last) {
                   <div class="rounded-2xl rounded-bl-md bg-surface-2 px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{{ message.text }}</div>
                 } @else {
                   <div class="rounded-2xl bg-surface-2 px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{{ message.text }}</div>
                 }
               }
             </div>
+
             <span class="shrink-0 pb-1.5 text-[10.5px] whitespace-nowrap text-faint">
               {{ group.stamp | date: 'shortTime' }}
             </span>

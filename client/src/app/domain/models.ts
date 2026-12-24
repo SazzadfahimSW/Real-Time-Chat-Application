@@ -24,6 +24,7 @@ export interface ChatMessage {
   text: string;
   sentAt: string;
   clientMessageId: string;
+  attachment?: AttachmentInfo | null;
 }
 
 export interface MessagePage {
@@ -52,3 +53,18 @@ export interface ConversationView extends Conversation {
 }
 
 export type ConnectionState = 'offline' | 'connecting' | 'online' | 'reconnecting';
+
+export interface AttachmentInfo {
+  key: string;
+  fileName: string;
+  contentType: string;
+  size: number;
+  isImage: boolean;
+}
+
+export interface UploadTicket {
+  key: string;
+  uploadUrl: string;
+  contentType: string;
+  expiresAt: string;
+}

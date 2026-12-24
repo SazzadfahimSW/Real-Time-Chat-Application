@@ -10,7 +10,7 @@ import {
 import { Subject } from 'rxjs';
 import { HUB_URL } from '../core/config';
 import { Session } from '../core/session';
-import { ChatMessage, ConnectionState } from '../domain/models';
+import { ChatMessage, ConnectionState, AttachmentInfo } from '../domain/models';
 
 class BackoffPolicy implements IRetryPolicy {
   nextRetryDelayInMilliseconds(context: RetryContext): number {
@@ -86,11 +86,17 @@ export class ChatHub {
     await connection?.stop();
   }
 
- async send(conversationId: string, text: string, clientMessageId: string): Promise<ChatMessage> {
+ async send(
+  conversationId: string,
+  text: string,
+  clientMessageId: string,
+  attachment: AttachmentInfo | null
+): Promise<ChatMessage> {
   if (this.connection?.state !== HubConnectionState.Connected) {
     throw new Error('Not connected');
   }
 
-  return this.connection.invoke<ChatMessage>('Send', conversationId, text, clientMessageId);
+  return this.connection.invoke<ChatMessage>(
+    'Send', conversationId, text, clientMessageId, attachment);
 }
 }

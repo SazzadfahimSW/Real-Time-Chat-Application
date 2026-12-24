@@ -76,17 +76,19 @@
       </header>
 
       <app-message-thread
-        [messages]="store.messages()"
-        [me]="store.me()"
-        [showSender]="room.kind === 'group'"
-        [loading]="store.loadingThread()"
-        [hasOlder]="store.hasOlder()"
-        (older)="store.loadOlder()" />
+  [messages]="store.messages()"
+  [me]="store.me()"
+  [attachmentUrls]="store.attachmentUrls()"
+  [showSender]="room.kind === 'group'"
+  [loading]="store.loadingThread()"
+  [hasOlder]="store.hasOlder()"
+  (older)="store.loadOlder()" />
 
-      <app-message-composer
-        [recipient]="room.title"
-        [disabled]="store.connection() !== 'online'"
-        (send)="store.send($event)" />
+<app-message-composer
+  [recipient]="room.title"
+  [disabled]="store.connection() !== 'online'"
+  [uploading]="store.uploading()"
+  (send)="store.send($event.text, $event.file)" />
     } @else {
       <div class="m-auto max-w-xs px-6 text-center">
         <h2 class="mb-1.5 text-[15px] font-semibold">No conversation selected</h2>

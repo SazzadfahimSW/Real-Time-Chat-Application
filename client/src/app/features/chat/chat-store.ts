@@ -5,7 +5,7 @@ import { ChatApi } from '../../data/chat-api';
 import { ChatHub } from '../../data/chat-hub';
 import { Session } from '../../core/session';
 import { MessageLog } from '../../domain/message-log';
-import { ChatMessage, Conversation, ConversationView } from '../../domain/models';
+import { ChatMessage, Conversation, ConversationView, AttachmentInfo } from '../../domain/models';
 
 @Injectable()
 export class ChatStore {
@@ -34,6 +34,10 @@ export class ChatStore {
   readonly connection = this.hub.state;
   readonly me = this.session.userName;
   readonly messages = this.thread.asReadonly();
+  private readonly links = signal<Record<string, string>>({});
+
+  readonly attachmentUrls = this.links.asReadonly();
+  readonly uploading = signal(false);
 
   readonly conversations = computed<ConversationView[]>(() => {
     const me = this.session.userName()?.toLowerCase() ?? '';
@@ -205,41 +209,69 @@ export class ChatStore {
     this.thread.set(log.snapshot());
   }
 
-  async send(text: string): Promise<void> {
-    const id = this.selected();
-    const me = this.session.userName();
-    const body = text.trim();
+  async send(text: string, file: File | null = null): Promise<void> {
+  const id = this.selected();
+  const me = this.session.userName();
+  const body = text.trim();
 
-    if (!id || !me || !body) return;
+  if (!id || !me) return;
+  if (!body && !file) return;
 
-    const clientMessageId = crypto.randomUUID();
+  const clientMessageId = crypto.randomUUID();
 
-    const optimistic: ChatMessage = {
-      id: null,
-      conversationId: id,
-      from: me,
-      text: body,
-      sentAt: new Date().toISOString(),
-      clientMessageId
-    };
+  let attachment: AttachmentInfo | null = null;
 
-    const log = this.logFor(id);
-
-    log.add(optimistic);
-    this.thread.set(log.snapshot());
-    this.touch(optimistic, false);
+  if (file) {
+    this.uploading.set(true);
 
     try {
-      const stored = await this.hub.send(id, body, clientMessageId);
+      const ticket = await firstValueFrom(this.api.uploadTicket(id, file));
 
-      log.replace(clientMessageId, stored);
-      this.thread.set(log.snapshot());
-      this.touch(stored, false);
+      await firstValueFrom(this.api.upload(ticket, file));
+
+      attachment = {
+        key: ticket.key,
+        fileName: file.name,
+        contentType: ticket.contentType,
+        size: file.size,
+        isImage: file.type.startsWith('image/')
+      };
     } catch {
-      this.error.set('Message could not be sent.');
+      this.error.set('Upload failed.');
+      this.uploading.set(false);
+      return;
     }
+
+    this.uploading.set(false);
   }
 
+  const optimistic: ChatMessage = {
+    id: null,
+    conversationId: id,
+    from: me,
+    text: body,
+    sentAt: new Date().toISOString(),
+    clientMessageId,
+    attachment
+  };
+
+  const log = this.logFor(id);
+
+  log.add(optimistic);
+  this.thread.set(log.snapshot());
+  this.touch(optimistic, false);
+
+  try {
+    const stored = await this.hub.send(id, body, clientMessageId, attachment);
+
+    log.replace(clientMessageId, stored);
+    this.thread.set(log.snapshot());
+    this.touch(stored, false);
+    this.resolveLinks([stored]);
+  } catch {
+    this.error.set('Message could not be sent.');
+  }
+}
   private async load(): Promise<void> {
     try {
       const [rows, users] = await Promise.all([
@@ -330,21 +362,24 @@ export class ChatStore {
   }
 
   private touch(message: ChatMessage, counts: boolean): void {
-    const me = this.session.userName();
+  const me = this.session.userName();
 
-    this.rows.update(rows =>
-      rows.map(row =>
-        row.id === message.conversationId
-          ? {
-              ...row,
-              lastMessage: message.text,
-              lastFrom: message.from,
-              lastFromMe: message.from === me,
-              sentAt: message.sentAt,
-              unread: row.unread + (counts ? 1 : 0)
-            }
-          : row));
-  }
+  const preview = message.text
+    || (message.attachment?.isImage ? 'Photo' : message.attachment ? 'File' : '');
+
+  this.rows.update(rows =>
+    rows.map(row =>
+      row.id === message.conversationId
+        ? {
+            ...row,
+            lastMessage: preview,
+            lastFrom: message.from,
+            lastFromMe: message.from === me,
+            sentAt: message.sentAt,
+            unread: row.unread + (counts ? 1 : 0)
+          }
+        : row));
+}
 
   private upsert(conversation: Conversation): void {
     this.rows.update(rows =>
@@ -380,6 +415,19 @@ export class ChatStore {
 
     return log;
   }
+  private resolveLinks(messages: readonly ChatMessage[]): void {
+  const known = this.links();
+
+  for (const message of messages) {
+    const key = message.attachment?.key;
+
+    if (!key || known[key] || message.id === null) continue;
+
+    firstValueFrom(this.api.attachmentLink(key))
+      .then(result => this.links.update(current => ({ ...current, [key]: result.url })))
+      .catch(() => undefined);
+  }
+}
 }
 
 function time(value: string | null): number {

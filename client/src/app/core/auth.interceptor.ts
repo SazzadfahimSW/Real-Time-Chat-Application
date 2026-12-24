@@ -8,6 +8,8 @@ import { TokenRefresh } from './token-refresh';
 const ANONYMOUS = ['/api/User/Login', '/api/User/Register', '/api/User/RefreshToken'];
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  if (!req.url.startsWith('/')) return next(req);
+
   if (ANONYMOUS.some(path => req.url.includes(path))) return next(req);
 
   const session = inject(Session);

@@ -1,18 +1,57 @@
 <div class="shrink-0 border-t border-edge px-6 py-4">
-  <form class="mx-auto flex max-w-3xl items-end gap-2.5" (submit)="$event.preventDefault(); submit()">
-    <div class="flex flex-1 items-center rounded-xl bg-surface-2 px-3.5 ring-1 ring-edge focus-within:ring-edge-focus">
-      <textarea rows="1" [placeholder]="'Message ' + recipient()" [value]="draft()"
-                [disabled]="disabled()" (input)="update($event)" (keydown)="onKeydown($event)"
-                class="max-h-28 flex-1 resize-none bg-transparent py-2.5 text-sm placeholder:text-faint focus:outline-none"></textarea>
-    </div>
+  <div class="mx-auto max-w-3xl">
+    @if (file(); as chosen) {
+      <div class="mb-2 flex items-center gap-2.5 rounded-xl bg-surface-2 px-3 py-2">
+        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-3 text-muted">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" />
+          </svg>
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-[13px]">{{ chosen.name }}</span>
+          <span class="block text-[11px] text-faint">{{ size(chosen.size) }}</span>
+        </span>
+        <button type="button" (click)="clearFile()"
+                class="grid size-7 place-items-center rounded-lg text-muted hover:bg-surface-3 hover:text-ink">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+    }
 
-    <button type="submit" aria-label="Send" [disabled]="disabled() || !draft().trim()"
-            class="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-white hover:bg-[#3a6fe8]
-                   disabled:cursor-default disabled:bg-surface-2 disabled:text-faint">
-      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-           stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 12l16-8-6 16-2.5-6.5L4 12z" />
-      </svg>
-    </button>
-  </form>
+    @if (problem(); as message) {
+      <p class="mb-2 text-[12px] text-bad">{{ message }}</p>
+    }
+
+    <form class="flex items-end gap-2.5" (submit)="$event.preventDefault(); submit()">
+      <label class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-xl bg-surface-2 text-muted hover:text-ink">
+        <input type="file" class="hidden" (change)="pick($event)" [disabled]="disabled()" />
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+        </svg>
+      </label>
+
+      <div class="flex flex-1 items-center rounded-xl bg-surface-2 px-3.5 ring-1 ring-edge focus-within:ring-edge-focus">
+        <textarea rows="1" [placeholder]="'Message ' + recipient()" [value]="draft()"
+                  [disabled]="disabled()" (input)="update($event)" (keydown)="onKeydown($event)"
+                  class="max-h-28 flex-1 resize-none bg-transparent py-2.5 text-sm placeholder:text-faint focus:outline-none"></textarea>
+      </div>
+
+      <button type="submit" aria-label="Send"
+              [disabled]="disabled() || uploading() || (!draft().trim() && !file())"
+              class="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-white hover:bg-[#3a6fe8]
+                     disabled:cursor-default disabled:bg-surface-2 disabled:text-faint">
+        @if (uploading()) {
+          <svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M21 12a9 9 0 1 1-6.22-8.56" />
+          </svg>
+        } @else {
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12l16-8-6 16-2.5-6.5L4 12z" />
+          </svg>
+        }
+      </button>
+    </form>
+  </div>
 </div>
