@@ -8,6 +8,7 @@ import { avatarBackground, initial } from '../../../domain/avatar';
 export class UserDirectory {
   readonly users = input.required<string[]>();
   readonly choose = output<string>();
+  readonly group = output<void>();
   readonly dismiss = output<void>();
 
   protected readonly background = avatarBackground;

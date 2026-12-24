@@ -5,7 +5,7 @@ import { ChatApi } from '../../data/chat-api';
 import { ChatHub } from '../../data/chat-hub';
 import { Session } from '../../core/session';
 import { MessageLog } from '../../domain/message-log';
-import { ChatMessage, Conversation, ConversationDto } from '../../domain/models';
+import { ChatMessage, Conversation, ConversationView } from '../../domain/models';
 
 @Injectable()
 export class ChatStore {
@@ -18,8 +18,9 @@ export class ChatStore {
   private readonly pending: ChatMessage[] = [];
 
   private catchingUp = false;
+  private reloading = false;
 
-  private readonly rows = signal<ConversationDto[]>([]);
+  private readonly rows = signal<Conversation[]>([]);
   private readonly online = signal<Set<string>>(new Set());
   private readonly thread = signal<ChatMessage[]>([]);
 
@@ -34,16 +35,38 @@ export class ChatStore {
   readonly me = this.session.userName;
   readonly messages = this.thread.asReadonly();
 
-  readonly conversations = computed<Conversation[]>(() => {
+  readonly conversations = computed<ConversationView[]>(() => {
+    const me = this.session.userName()?.toLowerCase() ?? '';
     const onlineNow = this.online();
 
     return this.rows()
-      .map(row => ({ ...row, online: onlineNow.has(row.userName) }))
-      .sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt));
+      .map(row => {
+        const other = row.kind === 'direct'
+          ? row.members.find(member => member !== me)
+          : undefined;
+
+        const isOnline = other !== undefined && onlineNow.has(other);
+
+        return {
+          ...row,
+          online: isOnline,
+          subtitle: row.kind === 'group'
+            ? `${row.members.length} members`
+            : isOnline ? 'Active now' : 'Offline'
+        };
+      })
+      .sort((a, b) =>
+        time(b.sentAt) - time(a.sentAt) || a.title.localeCompare(b.title));
+  });
+
+  readonly current = computed<ConversationView | null>(() => {
+    const id = this.selected();
+
+    return id ? this.conversations().find(row => row.id === id) ?? null : null;
   });
 
   readonly totalUnread = computed(() =>
-    this.conversations().reduce((sum, row) => sum + row.unread, 0));
+    this.rows().reduce((sum, row) => sum + row.unread, 0));
 
   async bootstrap(): Promise<void> {
     this.hub.messageReceived$
@@ -88,16 +111,16 @@ export class ChatStore {
     await this.hub.stop();
   }
 
-  async select(userName: string): Promise<void> {
-    this.selected.set(userName);
+  async select(conversationId: string): Promise<void> {
+    this.selected.set(conversationId);
     this.loadingThread.set(true);
     this.error.set(null);
 
-    const log = this.logFor(userName);
+    const log = this.logFor(conversationId);
 
     try {
       if (log.size === 0) {
-        const page = await firstValueFrom(this.api.history(userName, 50, null));
+        const page = await firstValueFrom(this.api.history(conversationId, 50, null));
 
         log.addMany(page.items);
         this.olderCursor.set(page.nextCursor);
@@ -110,31 +133,71 @@ export class ChatStore {
       this.loadingThread.set(false);
     }
 
-    await this.markRead(userName);
+    await this.markRead(conversationId);
   }
 
-  async openWith(userName: string): Promise<void> {
-    if (!this.rows().some(row => row.userName === userName)) {
-      this.rows.update(rows => [...rows, {
-        userName,
-        lastMessage: '',
-        lastFromMe: false,
-        sentAt: new Date().toISOString(),
-        unread: 0
-      }]);
-    }
+  async openDirect(userName: string): Promise<void> {
+    try {
+      const conversation = await firstValueFrom(this.api.openDirect(userName));
 
-    await this.select(userName);
+      this.upsert(conversation);
+      await this.select(conversation.id);
+    } catch {
+      this.error.set('Could not open that conversation.');
+    }
+  }
+
+  async createGroup(name: string, members: string[]): Promise<void> {
+    try {
+      const conversation = await firstValueFrom(this.api.createGroup(name, members));
+
+      this.upsert(conversation);
+      await this.select(conversation.id);
+    } catch {
+      this.error.set('Could not create the group.');
+    }
+  }
+
+  async addMember(userName: string): Promise<void> {
+    const id = this.selected();
+
+    if (!id) return;
+
+    try {
+      await firstValueFrom(this.api.addMember(id, userName));
+      await this.load();
+    } catch {
+      this.error.set('Could not add that member.');
+    }
+  }
+
+  async leave(): Promise<void> {
+    const id = this.selected();
+    const me = this.session.userName();
+
+    if (!id || !me) return;
+
+    try {
+      await firstValueFrom(this.api.removeMember(id, me));
+
+      this.logs.delete(id);
+      this.selected.set(null);
+      this.thread.set([]);
+
+      await this.load();
+    } catch {
+      this.error.set('Could not leave the group.');
+    }
   }
 
   async loadOlder(): Promise<void> {
-    const userName = this.selected();
+    const id = this.selected();
     const cursor = this.olderCursor();
 
-    if (!userName || !cursor) return;
+    if (!id || !cursor) return;
 
-    const page = await firstValueFrom(this.api.history(userName, 50, cursor));
-    const log = this.logFor(userName);
+    const page = await firstValueFrom(this.api.history(id, 50, cursor));
+    const log = this.logFor(id);
 
     log.addMany(page.items);
     this.olderCursor.set(page.nextCursor);
@@ -143,35 +206,35 @@ export class ChatStore {
   }
 
   async send(text: string): Promise<void> {
-    const recipient = this.selected();
+    const id = this.selected();
     const me = this.session.userName();
     const body = text.trim();
 
-    if (!recipient || !me || !body) return;
+    if (!id || !me || !body) return;
 
     const clientMessageId = crypto.randomUUID();
 
     const optimistic: ChatMessage = {
       id: null,
+      conversationId: id,
       from: me,
-      to: recipient,
       text: body,
       sentAt: new Date().toISOString(),
       clientMessageId
     };
 
-    const log = this.logFor(recipient);
+    const log = this.logFor(id);
 
     log.add(optimistic);
     this.thread.set(log.snapshot());
-    this.touch(recipient, optimistic, false);
+    this.touch(optimistic, false);
 
     try {
-      const stored = await this.hub.send(recipient, body, clientMessageId);
+      const stored = await this.hub.send(id, body, clientMessageId);
 
       log.replace(clientMessageId, stored);
       this.thread.set(log.snapshot());
-      this.touch(recipient, stored, false);
+      this.touch(stored, false);
     } catch {
       this.error.set('Message could not be sent.');
     }
@@ -189,7 +252,8 @@ export class ChatStore {
       this.directory.set(
         users
           .map(user => user.userName)
-          .filter((name): name is string => !!name && name !== this.session.userName())
+          .filter((name): name is string =>
+            !!name && name.toLowerCase() !== this.session.userName()?.toLowerCase())
           .sort((a, b) => a.localeCompare(b)));
     } catch {
       this.error.set('Could not load your conversations.');
@@ -241,60 +305,83 @@ export class ChatStore {
 
     if (!me) return;
 
-    const other = message.from === me ? message.to : message.from;
+    if (!this.logFor(message.conversationId).add(message)) return;
 
-    if (!this.logFor(other).add(message)) return;
+    if (!this.rows().some(row => row.id === message.conversationId)) {
+      void this.reload();
+      return;
+    }
 
-    const counts = message.from !== me && this.selected() !== other;
+    const counts = message.from !== me && this.selected() !== message.conversationId;
 
-    this.touch(other, message, counts);
+    this.touch(message, counts);
   }
 
-  private touch(partner: string, message: ChatMessage, counts: boolean): void {
-    const me = this.session.userName();
+  private async reload(): Promise<void> {
+    if (this.reloading) return;
 
-    this.rows.update(rows => {
-      const existing = rows.find(row => row.userName === partner);
-
-      const updated: ConversationDto = {
-        userName: partner,
-        lastMessage: message.text,
-        lastFromMe: message.from === me,
-        sentAt: message.sentAt,
-        unread: (existing?.unread ?? 0) + (counts ? 1 : 0)
-      };
-
-      return existing
-        ? rows.map(row => (row.userName === partner ? updated : row))
-        : [...rows, updated];
-    });
-  }
-
-  private async markRead(userName: string): Promise<void> {
-    this.rows.update(rows =>
-      rows.map(row => (row.userName === userName ? { ...row, unread: 0 } : row)));
+    this.reloading = true;
 
     try {
-      await firstValueFrom(this.api.clearUnread(userName));
+      await this.load();
+    } finally {
+      this.reloading = false;
+    }
+  }
+
+  private touch(message: ChatMessage, counts: boolean): void {
+    const me = this.session.userName();
+
+    this.rows.update(rows =>
+      rows.map(row =>
+        row.id === message.conversationId
+          ? {
+              ...row,
+              lastMessage: message.text,
+              lastFrom: message.from,
+              lastFromMe: message.from === me,
+              sentAt: message.sentAt,
+              unread: row.unread + (counts ? 1 : 0)
+            }
+          : row));
+  }
+
+  private upsert(conversation: Conversation): void {
+    this.rows.update(rows =>
+      rows.some(row => row.id === conversation.id)
+        ? rows.map(row => (row.id === conversation.id ? { ...row, ...conversation } : row))
+        : [...rows, conversation]);
+  }
+
+  private async markRead(conversationId: string): Promise<void> {
+    this.rows.update(rows =>
+      rows.map(row => (row.id === conversationId ? { ...row, unread: 0 } : row)));
+
+    try {
+      await firstValueFrom(this.api.clearUnread(conversationId));
     } catch {
       this.error.set(null);
     }
   }
 
   private refreshThread(): void {
-    const userName = this.selected();
+    const id = this.selected();
 
-    if (userName) this.thread.set(this.logFor(userName).snapshot());
+    if (id) this.thread.set(this.logFor(id).snapshot());
   }
 
-  private logFor(userName: string): MessageLog {
-    let log = this.logs.get(userName);
+  private logFor(conversationId: string): MessageLog {
+    let log = this.logs.get(conversationId);
 
     if (!log) {
       log = new MessageLog();
-      this.logs.set(userName, log);
+      this.logs.set(conversationId, log);
     }
 
     return log;
   }
+}
+
+function time(value: string | null): number {
+  return value ? Date.parse(value) : 0;
 }

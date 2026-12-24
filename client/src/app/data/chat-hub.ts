@@ -54,9 +54,11 @@ export class ChatHub {
     connection.on('ReceiveMessage', (message: ChatMessage) =>
       this.messageReceived.next(message));
 
-    connection.on('OnlineUsers', (users: string[]) => this.onlineRoster.next(users));
-    connection.on('UserOnline', (user: string) => this.userOnline.next(user));
-    connection.on('UserOffline', (user: string) => this.userOffline.next(user));
+    connection.on('OnlineUsers', (users: string[]) =>
+      this.onlineRoster.next(users.map(user => user.toLowerCase())));
+
+    connection.on('UserOnline', (user: string) => this.userOnline.next(user.toLowerCase()));
+    connection.on('UserOffline', (user: string) => this.userOffline.next(user.toLowerCase()));
 
     connection.onreconnecting(() => this.state.set('reconnecting'));
 
@@ -84,12 +86,11 @@ export class ChatHub {
     await connection?.stop();
   }
 
-  async send(recipient: string, text: string, clientMessageId: string): Promise<ChatMessage> {
-    if (this.connection?.state !== HubConnectionState.Connected) {
-      throw new Error('Not connected');
-    }
-
-    return this.connection.invoke<ChatMessage>(
-      'SendToUser', recipient, text, clientMessageId);
+ async send(conversationId: string, text: string, clientMessageId: string): Promise<ChatMessage> {
+  if (this.connection?.state !== HubConnectionState.Connected) {
+    throw new Error('Not connected');
   }
+
+  return this.connection.invoke<ChatMessage>('Send', conversationId, text, clientMessageId);
+}
 }

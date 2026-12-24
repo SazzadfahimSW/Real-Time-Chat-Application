@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { avatarBackground, initial } from '../../../domain/avatar';
-import { Conversation } from '../../../domain/models';
+import { ConversationView } from '../../../domain/models';
 
 @Component({
   selector: 'app-conversation-list',
@@ -10,7 +10,7 @@ import { Conversation } from '../../../domain/models';
   host: { class: 'flex min-h-0 flex-1 flex-col' }
 })
 export class ConversationList {
-  readonly conversations = input.required<Conversation[]>();
+  readonly conversations = input.required<ConversationView[]>();
   readonly selected = input<string | null>(null);
   readonly pick = output<string>();
   readonly browse = output<void>();
@@ -24,7 +24,7 @@ export class ConversationList {
     const term = this.query().trim().toLowerCase();
 
     return term
-      ? this.conversations().filter(row => row.userName.toLowerCase().includes(term))
+      ? this.conversations().filter(row => row.title.toLowerCase().includes(term))
       : this.conversations();
   });
 

@@ -4,13 +4,14 @@ import { Session } from '../../core/session';
 import { avatarBackground, initial } from '../../domain/avatar';
 import { ChatStore } from './chat-store';
 import { ConversationList } from './components/conversation-list';
+import { CreateGroup } from './components/create-group';
 import { MessageComposer } from './components/message-composer';
 import { MessageThread } from './components/message-thread';
 import { UserDirectory } from './components/user-directory';
 
 @Component({
   selector: 'app-chat',
-  imports: [ConversationList, MessageThread, MessageComposer, UserDirectory],
+  imports: [ConversationList, MessageThread, MessageComposer, UserDirectory, CreateGroup],
   providers: [ChatStore],
   templateUrl: './chat.html',
   host: { class: 'block h-screen' }
@@ -23,16 +24,9 @@ export class Chat implements OnInit, OnDestroy {
 
   protected readonly background = avatarBackground;
   protected readonly initial = initial;
+
   protected readonly directoryOpen = signal(false);
-
-  protected readonly partner = computed(() => {
-    const name = this.store.selected();
-
-    if (!name) return null;
-
-    return this.store.conversations().find(row => row.userName === name)
-      ?? { userName: name, lastMessage: '', lastFromMe: false, sentAt: '', unread: 0, online: false };
-  });
+  protected readonly groupOpen = signal(false);
 
   protected readonly connectionLabel = computed(() => {
     switch (this.store.connection()) {
@@ -51,9 +45,19 @@ export class Chat implements OnInit, OnDestroy {
     void this.store.teardown();
   }
 
-  protected async startWith(userName: string): Promise<void> {
+  protected async startDirect(userName: string): Promise<void> {
     this.directoryOpen.set(false);
-    await this.store.openWith(userName);
+    await this.store.openDirect(userName);
+  }
+
+  protected async startGroup(result: { name: string; members: string[] }): Promise<void> {
+    this.groupOpen.set(false);
+    await this.store.createGroup(result.name, result.members);
+  }
+
+  protected openGroupDialog(): void {
+    this.directoryOpen.set(false);
+    this.groupOpen.set(true);
   }
 
   protected signOut(): void {

@@ -19,8 +19,8 @@ export interface RegisterRequest {
 
 export interface ChatMessage {
   id: string | null;
+  conversationId: string;
   from: string;
-  to: string;
   text: string;
   sentAt: string;
   clientMessageId: string;
@@ -32,16 +32,23 @@ export interface MessagePage {
   hasMore: boolean;
 }
 
-export interface ConversationDto {
-  userName: string;
+export type ConversationKind = 'direct' | 'group';
+
+export interface Conversation {
+  id: string;
+  kind: ConversationKind;
+  title: string;
+  members: string[];
   lastMessage: string;
+  lastFrom: string;
   lastFromMe: boolean;
-  sentAt: string;
+  sentAt: string | null;
   unread: number;
 }
 
-export interface Conversation extends ConversationDto {
+export interface ConversationView extends Conversation {
   online: boolean;
+  subtitle: string;
 }
 
 export type ConnectionState = 'offline' | 'connecting' | 'online' | 'reconnecting';

@@ -3,7 +3,7 @@
   <div class="w-full max-w-md overflow-hidden rounded-2xl bg-surface-1 shadow-2xl ring-1 ring-edge"
        (click)="$event.stopPropagation()">
     <header class="flex items-center justify-between border-b border-edge px-4 py-3">
-      <h2 class="text-sm font-semibold">New message</h2>
+      <h2 class="text-sm font-semibold">New chat</h2>
       <button type="button" (click)="dismiss.emit()"
               class="grid size-7 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink">
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -12,7 +12,17 @@
       </button>
     </header>
 
-    <div class="p-3">
+    <div class="space-y-2 p-3">
+      <button type="button" (click)="group.emit()"
+              class="flex w-full items-center gap-3 rounded-lg p-2.5 text-left hover:bg-surface-2">
+        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-brand text-white">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M17 20v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 20v-2a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </span>
+        <span class="text-[13.5px] font-medium">New group</span>
+      </button>
+
       <input autofocus placeholder="Search people" [value]="query()" (input)="search($event)"
              class="w-full rounded-lg bg-surface-2 px-3 py-2 text-[13px] placeholder:text-faint
                     focus:ring-1 focus:ring-edge-focus focus:outline-none" />

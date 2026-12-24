@@ -13,6 +13,7 @@ import { ChatMessage } from '../../../domain/models';
 export class MessageThread {
   readonly messages = input.required<ChatMessage[]>();
   readonly me = input.required<string | null>();
+  readonly showSender = input(false);
   readonly loading = input(false);
   readonly hasOlder = input(false);
   readonly older = output<void>();

@@ -1,0 +1,66 @@
+<div class="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-[12vh]"
+     (click)="dismiss.emit()" (keydown)="onKeydown($event)" tabindex="-1">
+  <div class="flex w-full max-w-md flex-col overflow-hidden rounded-2xl bg-surface-1 shadow-2xl ring-1 ring-edge"
+       (click)="$event.stopPropagation()">
+    <header class="flex items-center justify-between border-b border-edge px-4 py-3">
+      <h2 class="text-sm font-semibold">New group</h2>
+      <button type="button" (click)="dismiss.emit()"
+              class="grid size-7 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="space-y-2 p-3">
+      <input autofocus placeholder="Group name" [value]="name()" (input)="setName($event)"
+             class="w-full rounded-lg bg-surface-2 px-3 py-2 text-[13px] placeholder:text-faint
+                    focus:ring-1 focus:ring-edge-focus focus:outline-none" />
+      <input placeholder="Search people" [value]="query()" (input)="search($event)"
+             class="w-full rounded-lg bg-surface-2 px-3 py-2 text-[13px] placeholder:text-faint
+                    focus:ring-1 focus:ring-edge-focus focus:outline-none" />
+    </div>
+
+    @if (picked().length > 0) {
+      <div class="flex flex-wrap gap-1.5 px-3 pb-2">
+        @for (user of picked(); track user) {
+          <button type="button" (click)="toggle(user)"
+                  class="flex items-center gap-1.5 rounded-full bg-surface-3 py-1 pr-2 pl-1 text-xs hover:text-ink">
+            <span class="grid size-5 place-items-center rounded-full text-[10px] font-semibold text-white"
+                  [style.background]="background(user)">{{ initial(user) }}</span>
+            {{ user }}
+            <svg class="size-3 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        }
+      </div>
+    }
+
+    <div class="max-h-[36vh] min-h-0 overflow-y-auto px-2 pb-2">
+      @for (user of matching(); track user) {
+        <button type="button" (click)="toggle(user)"
+                class="flex w-full items-center gap-3 rounded-lg p-2.5 text-left hover:bg-surface-2">
+          <span class="grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
+                [style.background]="background(user)">{{ initial(user) }}</span>
+          <span class="flex-1 truncate text-[13.5px]">{{ user }}</span>
+          @if (isPicked(user)) {
+            <svg class="size-4 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+          }
+        </button>
+      } @empty {
+        <p class="px-2.5 py-6 text-center text-[12.5px] text-muted">Nobody matches that.</p>
+      }
+    </div>
+
+    <footer class="border-t border-edge p-3">
+      <button type="button" (click)="submit()" [disabled]="!ready()"
+              class="w-full rounded-lg bg-brand py-2.5 text-[13px] font-medium text-white
+                     hover:bg-[#3a6fe8] disabled:bg-surface-2 disabled:text-faint">
+        Create group
+      </button>
+    </footer>
+  </div>
+</div>

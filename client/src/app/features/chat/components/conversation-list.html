@@ -1,5 +1,5 @@
 <div class="relative px-3 pb-3">
-  <svg class="pointer-events-none absolute top-1/2 left-[22px] size-3.5 -translate-y-1/2 text-faint"
+  <svg class="pointer-events-none absolute top-1/2 left-5.5 size-3.5 -translate-y-1/2 text-faint"
        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
     <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
   </svg>
@@ -9,28 +9,36 @@
 </div>
 
 <nav class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-  @for (row of matching(); track row.userName) {
-    <button type="button" (click)="pick.emit(row.userName)"
+  @for (row of matching(); track row.id) {
+    <button type="button" (click)="pick.emit(row.id)"
             class="mb-0.5 flex w-full items-center gap-3 rounded-lg p-2.5 text-left hover:bg-surface-2"
-            [class.bg-surface-3]="row.userName === selected()">
-      <span class="relative grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold text-white"
-            [style.background]="background(row.userName)">
-        {{ initial(row.userName) }}
-        @if (row.online) {
-          <span class="absolute right-0 bottom-0 size-2.5 rounded-full bg-ok ring-2 ring-surface-1"></span>
-        } @else {
-          <span class="absolute right-0 bottom-0 size-2.5 rounded-full bg-faint ring-2 ring-surface-1"></span>
-        }
-      </span>
+            [class.bg-surface-3]="row.id === selected()">
+      @if (row.kind === 'group') {
+        <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-3 text-muted">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M17 20v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 20v-2a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </span>
+      } @else {
+        <span class="relative grid size-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold text-white"
+              [style.background]="background(row.title)">
+          {{ initial(row.title) }}
+          @if (row.online) {
+            <span class="absolute right-0 bottom-0 size-2.5 rounded-full bg-ok ring-2 ring-surface-1"></span>
+          } @else {
+            <span class="absolute right-0 bottom-0 size-2.5 rounded-full bg-faint ring-2 ring-surface-1"></span>
+          }
+        </span>
+      }
 
       <span class="min-w-0 flex-1">
         <span class="flex items-baseline justify-between gap-2">
           @if (row.unread > 0) {
-            <span class="truncate text-[13.5px] font-semibold">{{ row.userName }}</span>
+            <span class="truncate text-[13.5px] font-semibold">{{ row.title }}</span>
           } @else {
-            <span class="truncate text-[13.5px] font-medium">{{ row.userName }}</span>
+            <span class="truncate text-[13.5px] font-medium">{{ row.title }}</span>
           }
-          @if (row.lastMessage) {
+          @if (row.sentAt) {
             <span class="shrink-0 text-[11px] text-faint">{{ row.sentAt | date: 'shortTime' }}</span>
           }
         </span>
@@ -41,7 +49,11 @@
               <span class="truncate text-xs text-ink">{{ row.lastMessage }}</span>
             } @else {
               <span class="truncate text-xs text-muted">
-                @if (row.lastFromMe) { <span class="text-faint">You:</span> }{{ row.lastMessage }}
+                @if (row.lastFromMe) {
+                  <span class="text-faint">You:&nbsp;</span>
+                } @else if (row.kind === 'group') {
+                  <span class="text-faint">{{ row.lastFrom }}:&nbsp;</span>
+                }{{ row.lastMessage }}
               </span>
             }
           } @else {
@@ -49,7 +61,7 @@
           }
 
           @if (row.unread > 0) {
-            <span class="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-semibold tabular-nums text-white">
+            <span class="grid h-4.5 min-w-4.5 shrink-0 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-semibold tabular-nums text-white">
               {{ row.unread > 99 ? '99+' : row.unread }}
             </span>
           }
@@ -62,7 +74,7 @@
       @if (!query()) {
         <button type="button" (click)="browse.emit()"
                 class="mt-3 rounded-lg bg-surface-2 px-3 py-1.5 text-xs text-muted hover:text-ink">
-          Find someone
+          Start one
         </button>
       }
     </div>

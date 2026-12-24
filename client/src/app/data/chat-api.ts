@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_BASE } from '../core/config';
-import { ConversationDto, MessagePage, RegisterRequest, Tokens, UserResponse } from '../domain/models';
+import { Conversation, MessagePage, RegisterRequest, Tokens, UserResponse } from '../domain/models';
 
 @Injectable({ providedIn: 'root' })
 export class ChatApi {
@@ -20,16 +20,36 @@ export class ChatApi {
   }
 
   conversations() {
-    return this.http.get<ConversationDto[]>(`${API_BASE}/api/Messages/conversations`);
+    return this.http.get<Conversation[]>(`${API_BASE}/api/Conversations`);
   }
 
-  history(withUser: string, limit = 50, cursor: string | null = null) {
+  openDirect(withUser: string) {
+    return this.http.post<Conversation>(
+      `${API_BASE}/api/Conversations/direct/${encodeURIComponent(withUser)}`, {});
+  }
+
+  createGroup(name: string, members: string[]) {
+    return this.http.post<Conversation>(
+      `${API_BASE}/api/Conversations/group`, { name, members });
+  }
+
+  addMember(conversationId: string, userName: string) {
+    return this.http.post<void>(
+      `${API_BASE}/api/Conversations/${conversationId}/members/${encodeURIComponent(userName)}`, {});
+  }
+
+  removeMember(conversationId: string, userName: string) {
+    return this.http.delete<void>(
+      `${API_BASE}/api/Conversations/${conversationId}/members/${encodeURIComponent(userName)}`);
+  }
+
+  history(conversationId: string, limit = 50, cursor: string | null = null) {
     let params = new HttpParams().set('limit', limit);
 
     if (cursor) params = params.set('cursor', cursor);
 
     return this.http.get<MessagePage>(
-      `${API_BASE}/api/Messages/${encodeURIComponent(withUser)}`, { params });
+      `${API_BASE}/api/Messages/${conversationId}`, { params });
   }
 
   since(cursor: string | null, limit = 100) {
@@ -40,7 +60,7 @@ export class ChatApi {
     return this.http.get<MessagePage>(`${API_BASE}/api/Messages/since`, { params });
   }
 
-  clearUnread(withUser: string) {
-    return this.http.delete<void>(`${API_BASE}/api/Unread/${encodeURIComponent(withUser)}`);
+  clearUnread(conversationId: string) {
+    return this.http.delete<void>(`${API_BASE}/api/Unread/${conversationId}`);
   }
 }
