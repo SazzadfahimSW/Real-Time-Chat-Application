@@ -8,5 +8,6 @@ namespace UserRegistration.Dtos
         public string Text { get; set; } = string.Empty;
         public DateTime SentAt { get; set; }
         public string ClientMessageId { get; set; } = string.Empty;
+        public AttachmentDto? Attachment { get; set; }
     }
 }

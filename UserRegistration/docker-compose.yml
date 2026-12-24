@@ -1,3 +1,4 @@
+$yaml = @'
 services:
   mongo:
     image: mongo:8
@@ -33,7 +34,24 @@ services:
     volumes:
       - rabbit-data:/var/lib/rabbitmq
 
+  minio:
+    image: minio/minio:latest
+    container_name: chat-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: chatminio
+      MINIO_ROOT_PASSWORD: chatminio123
+    volumes:
+      - minio-data:/data
+
 volumes:
   mongo-data:
   redis-data:
   rabbit-data:
+  minio-data:
+'@
+[System.IO.File]::WriteAllText("$PWD\docker-compose.yml", $yaml, (New-Object System.Text.UTF8Encoding $false))

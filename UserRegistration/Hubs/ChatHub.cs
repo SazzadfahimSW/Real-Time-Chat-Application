@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using UserRegistration.Dtos;
 using UserRegistration.Messaging;
+using UserRegistration.Models;
 using UserRegistration.Services;
 
 namespace UserRegistration.Hubs
@@ -14,17 +15,20 @@ namespace UserRegistration.Hubs
         private readonly PresenceTracker _presence;
         private readonly MessageService _messages;
         private readonly ConversationService _conversations;
+        private readonly StorageService _storage;
         private readonly EventPublisher _publisher;
 
         public ChatHub(
             PresenceTracker presence,
             MessageService messages,
             ConversationService conversations,
+            StorageService storage,
             EventPublisher publisher)
         {
             _presence = presence;
             _messages = messages;
             _conversations = conversations;
+            _storage = storage;
             _publisher = publisher;
         }
 
@@ -50,15 +54,18 @@ namespace UserRegistration.Hubs
             await base.OnDisconnectedAsync(exception);
         }
 
-        public async Task<MessageDto> Send(string conversationId, string text, string? clientMessageId)
+        public async Task<MessageDto> Send(
+            string conversationId, string text, string? clientMessageId, AttachmentDto? attachment)
         {
             if (string.IsNullOrWhiteSpace(conversationId))
                 throw new HubException("Conversation is required");
 
-            if (string.IsNullOrWhiteSpace(text))
-                throw new HubException("Message text is required");
+            var body = (text ?? string.Empty).Trim();
 
-            if (text.Length > MaxMessageLength)
+            if (body.Length == 0 && attachment is null)
+                throw new HubException("Message text or an attachment is required");
+
+            if (body.Length > MaxMessageLength)
                 throw new HubException($"Message exceeds {MaxMessageLength} characters");
 
             var sender = UserName();
@@ -66,17 +73,22 @@ namespace UserRegistration.Hubs
             var conversation = await _conversations.GetIfMemberAsync(conversationId, sender)
                 ?? throw new HubException("Conversation not found");
 
-            var stored = await _messages.AppendAsync(
-                conversation.Id!, sender, text.Trim(), clientMessageId);
+            var stored = attachment is null
+                ? null
+                : await VerifyAttachmentAsync(conversation.Id!, attachment);
+
+            var message = await _messages.AppendAsync(
+                conversation.Id!, sender, body, clientMessageId, stored);
 
             var dto = new MessageDto
             {
-                Id = stored.Id,
-                ConversationId = stored.ConversationId,
-                From = stored.From,
-                Text = stored.Text,
-                SentAt = stored.SentAt,
-                ClientMessageId = stored.ClientMessageId
+                Id = message.Id,
+                ConversationId = message.ConversationId,
+                From = message.From,
+                Text = message.Text,
+                SentAt = message.SentAt,
+                ClientMessageId = message.ClientMessageId,
+                Attachment = Map(message.Attachment)
             };
 
             var connections = new List<string>();
@@ -94,14 +106,50 @@ namespace UserRegistration.Hubs
 
             await _publisher.PublishMessageSentAsync(new MessageSentEvent
             {
-                MessageId = stored.Id!,
-                ConversationId = stored.ConversationId,
-                From = stored.From,
-                SentAt = stored.SentAt
+                MessageId = message.Id!,
+                ConversationId = message.ConversationId,
+                From = message.From,
+                SentAt = message.SentAt
             });
 
             return dto;
         }
+
+        private async Task<Attachment> VerifyAttachmentAsync(
+            string conversationId, AttachmentDto attachment)
+        {
+            if (StorageService.ConversationOf(attachment.Key) != conversationId)
+                throw new HubException("Attachment does not belong to this conversation");
+
+            var actual = await _storage.DescribeAsync(attachment.Key)
+                ?? throw new HubException("Attachment was not uploaded");
+
+            if (actual.Size > _storage.MaxBytes || !StorageService.IsAllowed(actual.ContentType))
+            {
+                await _storage.DeleteAsync(attachment.Key);
+                throw new HubException("Attachment was rejected");
+            }
+
+            return new Attachment
+            {
+                Key = attachment.Key,
+                FileName = Path.GetFileName(attachment.FileName),
+                ContentType = actual.ContentType,
+                Size = actual.Size
+            };
+        }
+
+        private static AttachmentDto? Map(Attachment? attachment) =>
+            attachment is null
+                ? null
+                : new AttachmentDto
+                {
+                    Key = attachment.Key,
+                    FileName = attachment.FileName,
+                    ContentType = attachment.ContentType,
+                    Size = attachment.Size,
+                    IsImage = StorageService.IsImage(attachment.ContentType)
+                };
 
         private string UserName() =>
             Context.User?.Identity?.Name

@@ -70,8 +70,17 @@ namespace UserRegistration.Services
                     Builders<Message>.IndexKeys
                         .Ascending(x => x.ConversationId)
                         .Ascending(x => x.ClientMessageId),
-                    new CreateIndexOptions { Name = "ux_message_client_id", Unique = true })
+                    new CreateIndexOptions { Name = "ux_message_client_id", Unique = true }),
+                new CreateIndexModel<Message>(
+                    Builders<Message>.IndexKeys.Ascending("Attachment.Key"),
+                    new CreateIndexOptions<Message>
+                    {
+                        Name = "ix_message_attachment_key",
+                        Sparse = true
+                    }
+                )
             };
+
 
             await _userService.Users().Indexes.CreateManyAsync(userIndexes, cancellationToken);
             await _conversationService.Conversations().Indexes

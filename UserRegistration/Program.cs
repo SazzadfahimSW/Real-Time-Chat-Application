@@ -57,6 +57,10 @@ builder.Services.AddHostedService<PresenceStartupCleanup>();
 builder.Services.AddHostedService<UnreadCountConsumer>();
 builder.Services.AddControllers();
 builder.Services.AddSingleton<ConversationService>();
+builder.Services.Configure<StorageSetting>(builder.Configuration.GetSection("Storage"));
+builder.Services.AddSingleton<StorageService>();
+builder.Services.AddHostedService<StorageInitializer>();
+
 
 builder.Services
     .AddSignalR()

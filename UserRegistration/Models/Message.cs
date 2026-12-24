@@ -22,5 +22,8 @@ namespace UserRegistration.Models
 
         [BsonElement]
         public string ClientMessageId { get; set; } = string.Empty;
+
+        [BsonElement, BsonIgnoreIfNull]
+        public Attachment? Attachment { get; set; }
     }
 }

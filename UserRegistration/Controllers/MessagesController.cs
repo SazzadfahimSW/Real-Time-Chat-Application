@@ -69,20 +69,29 @@ namespace UserRegistration.Controllers
         }
 
         private static MessagePageDto Page(
-            List<Models.Message> items, string? next, bool hasMore) =>
-            new()
+    List<Models.Message> items, string? next, bool hasMore) =>
+    new()
+    {
+        Items = items.Select(x => new MessageDto
+        {
+            Id = x.Id,
+            ConversationId = x.ConversationId,
+            From = x.From,
+            Text = x.Text,
+            SentAt = x.SentAt,
+            ClientMessageId = x.ClientMessageId,
+            Attachment = x.Attachment is null ? null : new AttachmentDto
             {
-                Items = items.Select(x => new MessageDto
-                {
-                    Id = x.Id,
-                    ConversationId = x.ConversationId,
-                    From = x.From,
-                    Text = x.Text,
-                    SentAt = x.SentAt,
-                    ClientMessageId = x.ClientMessageId
-                }).ToList(),
-                NextCursor = next,
-                HasMore = hasMore
-            };
+                Key = x.Attachment.Key,
+                FileName = x.Attachment.FileName,
+                ContentType = x.Attachment.ContentType,
+                Size = x.Attachment.Size,
+                IsImage = StorageService.IsImage(x.Attachment.ContentType)
+            }
+        }).ToList(),
+        NextCursor = next,
+        HasMore = hasMore
+    };
+
     }
 }
