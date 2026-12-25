@@ -1,0 +1,28 @@
+<div class="pointer-events-none fixed top-4 right-4 z-60 flex w-80 flex-col gap-2">
+  @for (toast of toasts.items(); track toast.id) {
+    <div class="pointer-events-auto overflow-hidden rounded-xl bg-surface-2 shadow-lg ring-1 ring-edge">
+      <div class="flex items-start gap-3 p-3">
+        <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-brand text-white">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        </span>
+
+        <button type="button" class="min-w-0 flex-1 text-left"
+                (click)="open.emit(toast.conversationId)">
+          <span class="block truncate text-[13px] font-semibold">{{ toast.title }}</span>
+          <span class="line-clamp-2 block text-xs text-muted">{{ toast.body }}</span>
+        </button>
+
+        <button type="button" (click)="toasts.dismiss(toast.id)"
+                class="grid size-6 shrink-0 place-items-center rounded-md text-faint hover:text-ink">
+          <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2.4" stroke-linecap="round">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  }
+</div>

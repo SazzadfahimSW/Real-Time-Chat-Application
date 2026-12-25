@@ -1,0 +1,101 @@
+<div class="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-[10vh]"
+     (click)="dismiss.emit()" (keydown)="onKeydown($event)" tabindex="-1">
+  <div class="flex max-h-[80vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-surface-1 shadow-2xl ring-1 ring-edge"
+       (click)="$event.stopPropagation()">
+    <header class="flex items-center justify-between border-b border-edge px-4 py-3">
+      <div class="min-w-0">
+        <h2 class="truncate text-sm font-semibold">{{ room().title }}</h2>
+        <p class="text-[11.5px] text-muted">{{ room().members.length }} members</p>
+      </div>
+      <button type="button" (click)="dismiss.emit()"
+              class="grid size-7 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink">
+        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="min-h-0 flex-1 overflow-y-auto">
+      <section class="border-b border-edge p-4">
+        <h3 class="mb-2.5 text-[11px] font-semibold tracking-wide text-faint uppercase">Invite link</h3>
+
+        @if (inviteUrl(); as url) {
+          <div class="flex items-center gap-2">
+            <input readonly [value]="url"
+                   class="min-w-0 flex-1 rounded-lg bg-surface-2 px-3 py-2 text-[12px] text-muted focus:outline-none" />
+            <button type="button" (click)="copy()"
+                    class="shrink-0 rounded-lg bg-brand px-3 py-2 text-[12.5px] font-medium text-white hover:bg-[#3a6fe8]">
+              {{ copied() ? 'Copied' : 'Copy' }}
+            </button>
+          </div>
+          @if (isOwner()) {
+            <button type="button" (click)="store.revokeInvite()" [disabled]="store.inviteBusy()"
+                    class="mt-2 text-[12px] text-muted hover:text-bad">
+              Revoke this link
+            </button>
+          }
+        } @else {
+          <button type="button" (click)="store.loadInvite()" [disabled]="store.inviteBusy()"
+                  class="rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-muted hover:text-ink disabled:opacity-50">
+            {{ store.inviteBusy() ? 'Creating…' : 'Create invite link' }}
+          </button>
+          <p class="mt-2 text-[11.5px] text-faint">Anyone with the link can join this group.</p>
+        }
+      </section>
+
+      <section class="border-b border-edge p-4">
+        <h3 class="mb-2.5 text-[11px] font-semibold tracking-wide text-faint uppercase">Add members</h3>
+
+        <input placeholder="Search people" [value]="query()" (input)="search($event)"
+               class="w-full rounded-lg bg-surface-2 px-3 py-2 text-[13px] placeholder:text-faint
+                      focus:ring-1 focus:ring-edge-focus focus:outline-none" />
+
+        <div class="mt-2 max-h-40 overflow-y-auto">
+          @for (name of candidates(); track name) {
+            <div class="flex items-center gap-3 rounded-lg p-2">
+              <span class="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-white"
+                    [style.background]="background(name)">{{ initial(name) }}</span>
+              <span class="flex-1 truncate text-[13px]">{{ name }}</span>
+              <button type="button" (click)="store.addMember(name)"
+                      class="shrink-0 rounded-lg bg-surface-2 px-2.5 py-1 text-[12px] text-muted hover:text-ink">
+                Add
+              </button>
+            </div>
+          } @empty {
+            <p class="px-2 py-3 text-[12.5px] text-muted">Everyone is already in this group.</p>
+          }
+        </div>
+      </section>
+
+      <section class="p-4">
+        <h3 class="mb-2.5 text-[11px] font-semibold tracking-wide text-faint uppercase">Members</h3>
+
+        @for (member of room().members; track member) {
+          <div class="flex items-center gap-3 rounded-lg p-2">
+            <span class="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-white"
+                  [style.background]="background(member)">{{ initial(member) }}</span>
+            <span class="flex-1 truncate text-[13px]">
+              {{ member }}
+              @if (member === room().createdBy) {
+                <span class="ml-1.5 text-[11px] text-faint">owner</span>
+              }
+            </span>
+            @if (isOwner() && member !== room().createdBy) {
+              <button type="button" (click)="store.removeMember(member)"
+                      class="shrink-0 rounded-lg px-2.5 py-1 text-[12px] text-muted hover:text-bad">
+                Remove
+              </button>
+            }
+          </div>
+        }
+      </section>
+    </div>
+
+    <footer class="border-t border-edge p-3">
+      <button type="button" (click)="store.leave(); dismiss.emit()"
+              class="w-full rounded-lg bg-surface-2 py-2.5 text-[13px] font-medium text-bad hover:bg-surface-3">
+        Leave group
+      </button>
+    </footer>
+  </div>
+</div>

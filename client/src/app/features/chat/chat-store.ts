@@ -4,14 +4,16 @@ import { firstValueFrom } from 'rxjs';
 import { ChatApi } from '../../data/chat-api';
 import { ChatHub } from '../../data/chat-hub';
 import { Session } from '../../core/session';
+import { Toasts } from '../../core/toasts';
 import { MessageLog } from '../../domain/message-log';
-import { ChatMessage, Conversation, ConversationView, AttachmentInfo } from '../../domain/models';
+import { AttachmentInfo, ChatMessage, Conversation, ConversationView } from '../../domain/models';
 
 @Injectable()
 export class ChatStore {
   private readonly api = inject(ChatApi);
   private readonly hub = inject(ChatHub);
   private readonly session = inject(Session);
+  private readonly toasts = inject(Toasts);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly logs = new Map<string, MessageLog>();
@@ -23,21 +25,22 @@ export class ChatStore {
   private readonly rows = signal<Conversation[]>([]);
   private readonly online = signal<Set<string>>(new Set());
   private readonly thread = signal<ChatMessage[]>([]);
+  private readonly links = signal<Record<string, string>>({});
 
   readonly directory = signal<string[]>([]);
   readonly selected = signal<string | null>(null);
   readonly loadingThread = signal(false);
   readonly olderCursor = signal<string | null>(null);
   readonly hasOlder = signal(false);
+  readonly uploading = signal(false);
+  readonly invite = signal<string | null>(null);
+  readonly inviteBusy = signal(false);
   readonly error = signal<string | null>(null);
 
   readonly connection = this.hub.state;
   readonly me = this.session.userName;
   readonly messages = this.thread.asReadonly();
-  private readonly links = signal<Record<string, string>>({});
-
   readonly attachmentUrls = this.links.asReadonly();
-  readonly uploading = signal(false);
 
   readonly conversations = computed<ConversationView[]>(() => {
     const me = this.session.userName()?.toLowerCase() ?? '';
@@ -59,8 +62,7 @@ export class ChatStore {
             : isOnline ? 'Active now' : 'Offline'
         };
       })
-      .sort((a, b) =>
-        time(b.sentAt) - time(a.sentAt) || a.title.localeCompare(b.title));
+      .sort((a, b) => time(b.sentAt) - time(a.sentAt) || a.title.localeCompare(b.title));
   });
 
   readonly current = computed<ConversationView | null>(() => {
@@ -117,6 +119,7 @@ export class ChatStore {
 
   async select(conversationId: string): Promise<void> {
     this.selected.set(conversationId);
+    this.invite.set(null);
     this.loadingThread.set(true);
     this.error.set(null);
 
@@ -133,7 +136,10 @@ export class ChatStore {
     } catch {
       this.error.set('Could not load this conversation.');
     } finally {
-      this.thread.set(log.snapshot());
+      const snapshot = log.snapshot();
+
+      this.thread.set(snapshot);
+      this.resolveLinks(snapshot);
       this.loadingThread.set(false);
     }
 
@@ -175,6 +181,19 @@ export class ChatStore {
     }
   }
 
+  async removeMember(userName: string): Promise<void> {
+    const id = this.selected();
+
+    if (!id) return;
+
+    try {
+      await firstValueFrom(this.api.removeMember(id, userName));
+      await this.load();
+    } catch {
+      this.error.set('Could not remove that member.');
+    }
+  }
+
   async leave(): Promise<void> {
     const id = this.selected();
     const me = this.session.userName();
@@ -186,11 +205,60 @@ export class ChatStore {
 
       this.logs.delete(id);
       this.selected.set(null);
+      this.invite.set(null);
       this.thread.set([]);
 
       await this.load();
     } catch {
       this.error.set('Could not leave the group.');
+    }
+  }
+
+  async loadInvite(): Promise<void> {
+    const id = this.selected();
+
+    if (!id) return;
+
+    this.inviteBusy.set(true);
+
+    try {
+      const result = await firstValueFrom(this.api.createInvite(id));
+
+      this.invite.set(result.token);
+    } catch {
+      this.error.set('Could not create an invite link.');
+    } finally {
+      this.inviteBusy.set(false);
+    }
+  }
+
+  async revokeInvite(): Promise<void> {
+    const id = this.selected();
+
+    if (!id) return;
+
+    this.inviteBusy.set(true);
+
+    try {
+      await firstValueFrom(this.api.revokeInvite(id));
+
+      this.invite.set(null);
+    } catch {
+      this.error.set('Could not revoke the invite link.');
+    } finally {
+      this.inviteBusy.set(false);
+    }
+  }
+
+  async joinByInvite(token: string): Promise<string | null> {
+    try {
+      const conversation = await firstValueFrom(this.api.joinInvite(token));
+
+      this.upsert(conversation);
+
+      return conversation.id;
+    } catch {
+      return null;
     }
   }
 
@@ -206,72 +274,80 @@ export class ChatStore {
     log.addMany(page.items);
     this.olderCursor.set(page.nextCursor);
     this.hasOlder.set(page.hasMore);
-    this.thread.set(log.snapshot());
+
+    const snapshot = log.snapshot();
+
+    this.thread.set(snapshot);
+    this.resolveLinks(snapshot);
   }
 
   async send(text: string, file: File | null = null): Promise<void> {
-  const id = this.selected();
-  const me = this.session.userName();
-  const body = text.trim();
+    const id = this.selected();
+    const me = this.session.userName();
+    const body = text.trim();
 
-  if (!id || !me) return;
-  if (!body && !file) return;
+    if (!id || !me) return;
+    if (!body && !file) return;
 
-  const clientMessageId = crypto.randomUUID();
+    const clientMessageId = crypto.randomUUID();
 
-  let attachment: AttachmentInfo | null = null;
+    let attachment: AttachmentInfo | null = null;
 
-  if (file) {
-    this.uploading.set(true);
+    if (file) {
+      this.uploading.set(true);
 
-    try {
-      const ticket = await firstValueFrom(this.api.uploadTicket(id, file));
+      try {
+        const ticket = await firstValueFrom(this.api.uploadTicket(id, file));
 
-      await firstValueFrom(this.api.upload(ticket, file));
+        await firstValueFrom(this.api.upload(ticket, file));
 
-      attachment = {
-        key: ticket.key,
-        fileName: file.name,
-        contentType: ticket.contentType,
-        size: file.size,
-        isImage: file.type.startsWith('image/')
-      };
-    } catch {
-      this.error.set('Upload failed.');
+        attachment = {
+          key: ticket.key,
+          fileName: file.name,
+          contentType: ticket.contentType,
+          size: file.size,
+          isImage: file.type.startsWith('image/')
+        };
+      } catch {
+        this.error.set('Upload failed.');
+        this.uploading.set(false);
+        return;
+      }
+
       this.uploading.set(false);
-      return;
     }
 
-    this.uploading.set(false);
-  }
+    const optimistic: ChatMessage = {
+      id: null,
+      conversationId: id,
+      from: me,
+      text: body,
+      sentAt: new Date().toISOString(),
+      clientMessageId,
+      attachment
+    };
 
-  const optimistic: ChatMessage = {
-    id: null,
-    conversationId: id,
-    from: me,
-    text: body,
-    sentAt: new Date().toISOString(),
-    clientMessageId,
-    attachment
-  };
+    const log = this.logFor(id);
 
-  const log = this.logFor(id);
-
-  log.add(optimistic);
-  this.thread.set(log.snapshot());
-  this.touch(optimistic, false);
-
-  try {
-    const stored = await this.hub.send(id, body, clientMessageId, attachment);
-
-    log.replace(clientMessageId, stored);
+    log.add(optimistic);
     this.thread.set(log.snapshot());
-    this.touch(stored, false);
-    this.resolveLinks([stored]);
-  } catch {
-    this.error.set('Message could not be sent.');
+    this.touch(optimistic, false);
+
+    try {
+      const stored = await this.hub.send(id, body, clientMessageId, attachment);
+
+      log.replace(clientMessageId, stored);
+
+      const snapshot = log.snapshot();
+
+      this.thread.set(snapshot);
+      this.touch(stored, false);
+      this.resolveLinks(snapshot);
+    } catch {
+      this.error.set('Message could not be sent.');
+    }
   }
-}
+
   private async load(): Promise<void> {
     try {
       const [rows, users] = await Promise.all([
@@ -344,9 +420,22 @@ export class ChatStore {
       return;
     }
 
-    const counts = message.from !== me && this.selected() !== message.conversationId;
+    const fromSomeoneElse = message.from !== me;
+    const elsewhere = this.selected() !== message.conversationId;
 
-    this.touch(message, counts);
+    this.touch(message, fromSomeoneElse && elsewhere);
+
+    if (fromSomeoneElse && (elsewhere || document.hidden) && !this.catchingUp) {
+      const row = this.rows().find(candidate => candidate.id === message.conversationId);
+
+      this.toasts.show({
+        conversationId: message.conversationId,
+        title: row?.kind === 'group' ? `${message.from} in ${row.title}` : message.from,
+        body: message.text
+          || (message.attachment?.isImage ? 'Sent a photo'
+            : message.attachment ? 'Sent a file' : '')
+      });
+    }
   }
 
   private async reload(): Promise<void> {
@@ -362,30 +451,44 @@ export class ChatStore {
   }
 
   private touch(message: ChatMessage, counts: boolean): void {
-  const me = this.session.userName();
+    const me = this.session.userName();
 
-  const preview = message.text
-    || (message.attachment?.isImage ? 'Photo' : message.attachment ? 'File' : '');
+    const preview = message.text
+      || (message.attachment?.isImage ? 'Photo' : message.attachment ? 'File' : '');
 
-  this.rows.update(rows =>
-    rows.map(row =>
-      row.id === message.conversationId
-        ? {
-            ...row,
-            lastMessage: preview,
-            lastFrom: message.from,
-            lastFromMe: message.from === me,
-            sentAt: message.sentAt,
-            unread: row.unread + (counts ? 1 : 0)
-          }
-        : row));
-}
+    this.rows.update(rows =>
+      rows.map(row =>
+        row.id === message.conversationId
+          ? {
+              ...row,
+              lastMessage: preview,
+              lastFrom: message.from,
+              lastFromMe: message.from === me,
+              sentAt: message.sentAt,
+              unread: row.unread + (counts ? 1 : 0)
+            }
+          : row));
+  }
 
   private upsert(conversation: Conversation): void {
     this.rows.update(rows =>
       rows.some(row => row.id === conversation.id)
         ? rows.map(row => (row.id === conversation.id ? { ...row, ...conversation } : row))
         : [...rows, conversation]);
+  }
+
+  private resolveLinks(messages: readonly ChatMessage[]): void {
+    const known = this.links();
+
+    for (const message of messages) {
+      const key = message.attachment?.key;
+
+      if (!key || known[key] || message.id === null) continue;
+
+      firstValueFrom(this.api.attachmentLink(key))
+        .then(result => this.links.update(current => ({ ...current, [key]: result.url })))
+        .catch(() => undefined);
+    }
   }
 
   private async markRead(conversationId: string): Promise<void> {
@@ -402,7 +505,12 @@ export class ChatStore {
   private refreshThread(): void {
     const id = this.selected();
 
-    if (id) this.thread.set(this.logFor(id).snapshot());
+    if (!id) return;
+
+    const snapshot = this.logFor(id).snapshot();
+
+    this.thread.set(snapshot);
+    this.resolveLinks(snapshot);
   }
 
   private logFor(conversationId: string): MessageLog {
@@ -415,19 +523,6 @@ export class ChatStore {
 
     return log;
   }
-  private resolveLinks(messages: readonly ChatMessage[]): void {
-  const known = this.links();
-
-  for (const message of messages) {
-    const key = message.attachment?.key;
-
-    if (!key || known[key] || message.id === null) continue;
-
-    firstValueFrom(this.api.attachmentLink(key))
-      .then(result => this.links.update(current => ({ ...current, [key]: result.url })))
-      .catch(() => undefined);
-  }
-}
 }
 
 function time(value: string | null): number {

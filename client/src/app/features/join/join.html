@@ -1,0 +1,39 @@
+<div class="mx-auto mt-[14vh] max-w-sm rounded-2xl bg-surface-1 p-7 text-center ring-1 ring-edge">
+  @if (error(); as message) {
+    <h1 class="mb-2 text-[17px] font-semibold">Invite not available</h1>
+    <p class="text-[13px] text-muted">{{ message }}</p>
+    <button type="button" (click)="cancel()"
+            class="mt-5 rounded-lg bg-surface-2 px-4 py-2 text-[13px] text-muted hover:text-ink">
+      Back to chat
+    </button>
+  } @else if (preview(); as group) {
+    <span class="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-surface-2 text-muted">
+      <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M17 20v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 20v-2a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75" />
+      </svg>
+    </span>
+
+    <h1 class="text-[17px] font-semibold">{{ group.name }}</h1>
+    <p class="mt-1 text-[13px] text-muted">{{ group.memberCount }} members</p>
+
+    @if (group.alreadyMember) {
+      <p class="mt-4 text-[13px] text-muted">You're already in this group.</p>
+      <button type="button" (click)="cancel()"
+              class="mt-4 w-full rounded-lg bg-brand py-2.5 text-[13px] font-medium text-white hover:bg-[#3a6fe8]">
+        Open chat
+      </button>
+    } @else {
+      <button type="button" (click)="join()" [disabled]="busy()"
+              class="mt-6 w-full rounded-lg bg-brand py-2.5 text-[13px] font-medium text-white
+                     hover:bg-[#3a6fe8] disabled:opacity-50">
+        {{ busy() ? 'Joining…' : 'Join group' }}
+      </button>
+      <button type="button" (click)="cancel()"
+              class="mt-2 w-full rounded-lg py-2 text-[12.5px] text-muted hover:text-ink">
+        Not now
+      </button>
+    }
+  } @else {
+    <p class="text-[13px] text-muted">Loading…</p>
+  }
+</div>

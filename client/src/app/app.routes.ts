@@ -12,6 +12,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/sign-up/sign-up').then(m => m.SignUp)
   },
   {
+    path: 'join/:token',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/join/join').then(m => m.Join)
+  },
+  {
     path: 'chat',
     canActivate: [authGuard],
     loadComponent: () => import('./features/chat/chat').then(m => m.Chat)

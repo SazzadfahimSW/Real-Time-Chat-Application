@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_BASE } from '../core/config';
 import {
-  Conversation, MessagePage, RegisterRequest, Tokens, UploadTicket, UserResponse
+  Conversation, Invite, InvitePreview, MessagePage, RegisterRequest, Tokens, UploadTicket, UserResponse
 } from '../domain/models';
 
 @Injectable({ providedIn: 'root' })
@@ -83,5 +83,23 @@ export class ChatApi {
 
   attachmentLink(key: string) {
     return this.http.get<{ url: string }>(`${API_BASE}/api/Attachments/link/${key}`);
+  }
+  
+  createInvite(conversationId: string) {
+    return this.http.post<Invite>(`${API_BASE}/api/Conversations/${conversationId}/invite`, {});
+  }
+
+  revokeInvite(conversationId: string) {
+    return this.http.delete<void>(`${API_BASE}/api/Conversations/${conversationId}/invite`);
+  }
+
+  previewInvite(token: string) {
+    return this.http.get<InvitePreview>(
+      `${API_BASE}/api/Conversations/invite/${encodeURIComponent(token)}`);
+  }
+
+  joinInvite(token: string) {
+    return this.http.post<Conversation>(
+      `${API_BASE}/api/Conversations/invite/${encodeURIComponent(token)}/join`, {});
   }
 }

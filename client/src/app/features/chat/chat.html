@@ -41,15 +41,22 @@
       (browse)="directoryOpen.set(true)" />
   </aside>
 
-  <main class="flex min-w-0 flex-1 flex-col">
+  <main class="relative flex min-w-0 flex-1 flex-col">
     @if (store.current(); as room) {
       <header class="flex h-14 shrink-0 items-center gap-3 border-b border-edge px-6">
         @if (room.kind === 'group') {
-          <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <path d="M17 20v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 20v-2a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75" />
-            </svg>
-          </span>
+          <button type="button" (click)="panelOpen.set(true)"
+                  class="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1 py-1 text-left hover:bg-surface-2">
+            <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted">
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M17 20v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 20v-2a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+            <span class="min-w-0">
+              <span class="block truncate text-[13.5px] leading-tight font-semibold">{{ room.title }}</span>
+              <span class="block text-[11.5px] leading-tight text-muted">{{ room.subtitle }}</span>
+            </span>
+          </button>
         } @else {
           <span class="relative grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
                 [style.background]="background(room.title)">
@@ -60,35 +67,27 @@
               <span class="absolute right-0 bottom-0 size-2.5 rounded-full bg-faint ring-2 ring-surface-0"></span>
             }
           </span>
-        }
-
-        <div class="min-w-0 flex-1">
-          <p class="truncate text-[13.5px] leading-tight font-semibold">{{ room.title }}</p>
-          <p class="text-[11.5px] leading-tight text-muted">{{ room.subtitle }}</p>
-        </div>
-
-        @if (room.kind === 'group') {
-          <button type="button" (click)="store.leave()"
-                  class="rounded-lg px-2.5 py-1.5 text-xs text-muted hover:bg-surface-2 hover:text-ink">
-            Leave
-          </button>
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-[13.5px] leading-tight font-semibold">{{ room.title }}</p>
+            <p class="text-[11.5px] leading-tight text-muted">{{ room.subtitle }}</p>
+          </div>
         }
       </header>
 
       <app-message-thread
-  [messages]="store.messages()"
-  [me]="store.me()"
-  [attachmentUrls]="store.attachmentUrls()"
-  [showSender]="room.kind === 'group'"
-  [loading]="store.loadingThread()"
-  [hasOlder]="store.hasOlder()"
-  (older)="store.loadOlder()" />
+        [messages]="store.messages()"
+        [me]="store.me()"
+        [attachmentUrls]="store.attachmentUrls()"
+        [showSender]="room.kind === 'group'"
+        [loading]="store.loadingThread()"
+        [hasOlder]="store.hasOlder()"
+        (older)="store.loadOlder()" />
 
-<app-message-composer
-  [recipient]="room.title"
-  [disabled]="store.connection() !== 'online'"
-  [uploading]="store.uploading()"
-  (send)="store.send($event.text, $event.file)" />
+      <app-message-composer
+        [recipient]="room.title"
+        [disabled]="store.connection() !== 'online'"
+        [uploading]="store.uploading()"
+        (send)="store.send($event.text, $event.file)" />
     } @else {
       <div class="m-auto max-w-xs px-6 text-center">
         <h2 class="mb-1.5 text-[15px] font-semibold">No conversation selected</h2>
@@ -130,4 +129,16 @@
       (create)="startGroup($event)"
       (dismiss)="groupOpen.set(false)" />
   }
+
+  @if (panelOpen() && store.current(); as room) {
+    @if (room.kind === 'group') {
+      <app-group-panel
+        [room]="room"
+        [directory]="store.directory()"
+        [me]="store.me()"
+        (dismiss)="panelOpen.set(false)" />
+    }
+  }
+
+  <app-toast-host (open)="openFromToast($event)" />
 </div>
