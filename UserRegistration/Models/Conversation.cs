@@ -31,5 +31,11 @@ namespace UserRegistration.Models
 
         [BsonElement]
         public DateTime CreatedAt { get; set; }
+
+        [BsonElement, BsonIgnoreIfNull]
+        public string? InviteToken { get; set; }
+
+        [BsonElement, BsonIgnoreIfNull]
+        public DateTime? InviteCreatedAt { get; set; }
     }
 }

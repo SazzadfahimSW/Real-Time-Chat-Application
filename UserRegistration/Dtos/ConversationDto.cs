@@ -6,6 +6,7 @@ namespace UserRegistration.Dtos
         public string Kind { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
         public List<string> Members { get; set; } = [];
+        public string CreatedBy { get; set; } = string.Empty;
         public string LastMessage { get; set; } = string.Empty;
         public string LastFrom { get; set; } = string.Empty;
         public bool LastFromMe { get; set; }

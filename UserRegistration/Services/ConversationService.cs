@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using System.Security.Cryptography;
 using UserRegistration.Models;
 
 namespace UserRegistration.Services
@@ -139,6 +140,57 @@ namespace UserRegistration.Services
                     x => x.Members, userName.ToLowerInvariant()));
 
             return result.ModifiedCount > 0;
+        }
+        public async Task<Conversation?> EnsureInviteAsync(string id)
+        {
+            var conversation = await GetAsync(id);
+
+            if (conversation is null || conversation.Kind != ConversationKind.Group) return null;
+
+            if (!string.IsNullOrEmpty(conversation.InviteToken)) return conversation;
+
+            var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18))
+                .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+            var updated = await _conversations.FindOneAndUpdateAsync(
+                Builders<Conversation>.Filter.And(
+                    Builders<Conversation>.Filter.Eq(x => x.Id, id),
+                    Builders<Conversation>.Filter.Eq(x => x.InviteToken, null)),
+                Builders<Conversation>.Update
+                    .Set(x => x.InviteToken, token)
+                    .Set(x => x.InviteCreatedAt, DateTime.UtcNow),
+                new FindOneAndUpdateOptions<Conversation> { ReturnDocument = ReturnDocument.After });
+
+            return updated ?? await GetAsync(id);
+        }
+
+        public async Task RevokeInviteAsync(string id)
+        {
+            await _conversations.UpdateOneAsync(
+                Builders<Conversation>.Filter.Eq(x => x.Id, id),
+                Builders<Conversation>.Update
+                    .Unset(x => x.InviteToken)
+                    .Unset(x => x.InviteCreatedAt));
+        }
+
+        public async Task<Conversation?> ByInviteTokenAsync(string token)
+        {
+            if (string.IsNullOrWhiteSpace(token)) return null;
+
+            return await _conversations
+                .Find(Builders<Conversation>.Filter.Eq(x => x.InviteToken, token))
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task<Conversation?> JoinByInviteAsync(string token, string userName)
+        {
+            var conversation = await ByInviteTokenAsync(token);
+
+            if (conversation is null) return null;
+
+            await AddMemberAsync(conversation.Id!, userName);
+
+            return await GetAsync(conversation.Id!);
         }
     }
 }

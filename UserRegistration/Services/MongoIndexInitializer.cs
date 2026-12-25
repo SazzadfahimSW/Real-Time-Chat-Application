@@ -55,7 +55,16 @@ namespace UserRegistration.Services
                     }),
                 new CreateIndexModel<Conversation>(
                     Builders<Conversation>.IndexKeys.Ascending(x => x.Members),
-                    new CreateIndexOptions { Name = "ix_conversation_members" })
+                    new CreateIndexOptions { Name = "ix_conversation_members" }),
+                new CreateIndexModel<Conversation>(
+                    Builders<Conversation>.IndexKeys.Ascending(x => x.InviteToken),
+                    new CreateIndexOptions<Conversation>
+                    {
+                        Name = "ux_conversation_invite",
+                        Unique = true,
+                        PartialFilterExpression =
+                            Builders<Conversation>.Filter.Type(x => x.InviteToken, BsonType.String)
+                    })
             };
 
             var messageIndexes = new[]

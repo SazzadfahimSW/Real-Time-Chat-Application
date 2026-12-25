@@ -132,6 +132,79 @@ namespace UserRegistration.Controllers
 
             return NoContent();
         }
+        [HttpPost("{id}/invite")]
+        public async Task<ActionResult<InviteDto>> CreateInvite(string id)
+        {
+            var me = User.Identity?.Name;
+
+            if (string.IsNullOrEmpty(me)) return Unauthorized();
+
+            if (await _conversations.GetIfMemberAsync(id, me) is null) return NotFound();
+
+            var conversation = await _conversations.EnsureInviteAsync(id);
+
+            if (conversation?.InviteToken is null)
+                return BadRequest(new { message = "Only groups can have invite links." });
+
+            return new InviteDto
+            {
+                Token = conversation.InviteToken,
+                CreatedAt = conversation.InviteCreatedAt ?? DateTime.UtcNow
+            };
+        }
+
+        [HttpDelete("{id}/invite")]
+        public async Task<IActionResult> RevokeInvite(string id)
+        {
+            var me = User.Identity?.Name;
+
+            if (string.IsNullOrEmpty(me)) return Unauthorized();
+
+            var conversation = await _conversations.GetIfMemberAsync(id, me);
+
+            if (conversation is null) return NotFound();
+
+            if (!string.Equals(conversation.CreatedBy, me, StringComparison.OrdinalIgnoreCase))
+                return Forbid();
+
+            await _conversations.RevokeInviteAsync(id);
+
+            return NoContent();
+        }
+
+        [HttpGet("invite/{token}")]
+        public async Task<ActionResult<InvitePreviewDto>> Preview(string token)
+        {
+            var me = User.Identity?.Name;
+
+            if (string.IsNullOrEmpty(me)) return Unauthorized();
+
+            var conversation = await _conversations.ByInviteTokenAsync(token);
+
+            if (conversation is null) return NotFound();
+
+            return new InvitePreviewDto
+            {
+                Id = conversation.Id!,
+                Name = conversation.Name ?? "Group",
+                MemberCount = conversation.Members.Count,
+                AlreadyMember = conversation.Members.Contains(me.ToLowerInvariant())
+            };
+        }
+
+        [HttpPost("invite/{token}/join")]
+        public async Task<ActionResult<ConversationDto>> Join(string token)
+        {
+            var me = User.Identity?.Name;
+
+            if (string.IsNullOrEmpty(me)) return Unauthorized();
+
+            var conversation = await _conversations.JoinByInviteAsync(token, me);
+
+            if (conversation is null) return NotFound();
+
+            return Map(conversation, me, NoMessages, NoCounts);
+        }
 
         private static ConversationDto Map(
             Conversation conversation,
@@ -159,7 +232,8 @@ namespace UserRegistration.Controllers
                 LastFromMe = last is not null
                     && string.Equals(last.From, me, StringComparison.OrdinalIgnoreCase),
                 SentAt = last?.SentAt,
-                Unread = unread.GetValueOrDefault(conversation.Id!)
+                Unread = unread.GetValueOrDefault(conversation.Id!),
+                CreatedBy = conversation.CreatedBy,
             };
         }
     }
