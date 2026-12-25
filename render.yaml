@@ -4,6 +4,8 @@ services:
     runtime: docker
     plan: free
     region: singapore
+    branch: master
+    autoDeploy: false
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /
@@ -19,4 +21,12 @@ services:
       - key: ConnectionStrings__Redis
         sync: false
       - key: ConnectionStrings__RabbitMq
+        sync: false
+      - key: Storage__ServiceUrl
+        sync: false
+      - key: Storage__Bucket
+        sync: false
+      - key: Storage__AccessKey
+        sync: false
+      - key: Storage__SecretKey
         sync: false
