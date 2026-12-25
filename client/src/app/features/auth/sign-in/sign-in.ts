@@ -3,10 +3,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ChatApi } from '../../../data/chat-api';
 import { Session } from '../../../core/session';
+import { AuthLayout } from '../auth-layout';
 
 @Component({
   selector: 'app-sign-in',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AuthLayout],
   templateUrl: './sign-in.html'
 })
 export class SignIn {
@@ -17,14 +18,27 @@ export class SignIn {
 
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly revealed = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     userName: ['', Validators.required],
     password: ['', Validators.required]
   });
 
+  protected get userName() {
+    return this.form.controls.userName;
+  }
+
+  protected get password() {
+    return this.form.controls.password;
+  }
+
   protected submit(): void {
-    if (this.form.invalid || this.busy()) return;
+    if (this.busy()) return;
+
+    this.form.markAllAsTouched();
+
+    if (this.form.invalid) return;
 
     this.busy.set(true);
     this.error.set(null);
@@ -40,7 +54,7 @@ export class SignIn {
         this.busy.set(false);
         this.error.set(err?.status === 401
           ? 'Wrong username or password.'
-          : 'Could not reach the server.');
+          : 'Could not reach the server. Try again in a moment.');
       }
     });
   }

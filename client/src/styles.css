@@ -16,6 +16,44 @@
   --color-bad: #e35d5d;
 }
 
+@layer components {
+  .field-label {
+    @apply mb-1.5 block text-[12.5px] font-medium text-muted;
+  }
+
+  .field-input {
+    @apply w-full rounded-xl bg-surface-1 px-3.5 py-2.5 text-sm text-ink ring-1 ring-edge
+           placeholder:text-faint focus:ring-2 focus:ring-brand focus:outline-none
+           disabled:opacity-50;
+  }
+
+  .field-select {
+    @apply w-full appearance-none rounded-xl bg-surface-1 py-2.5 pr-8 pl-3 text-sm text-ink
+           ring-1 ring-edge focus:ring-2 focus:ring-brand focus:outline-none disabled:opacity-50;
+  }
+
+  .field-invalid {
+    @apply ring-bad focus:ring-bad;
+  }
+
+  .field-hint {
+    @apply mt-1.5 text-[12px] text-faint;
+  }
+
+  .field-error {
+    @apply mt-1.5 flex items-start gap-1.5 text-[12px] text-bad;
+  }
+
+  .btn-primary {
+    @apply w-full rounded-xl bg-brand py-2.5 text-sm font-medium text-white
+           hover:bg-[#3a6fe8] disabled:cursor-default disabled:opacity-45;
+  }
+
+  .btn-quiet {
+    @apply rounded-xl bg-surface-2 px-4 py-2.5 text-sm font-medium text-muted hover:text-ink;
+  }
+}
+
 html, body {
   height: 100%;
 }
