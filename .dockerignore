@@ -7,5 +7,4 @@
 **/.vscode
 **/.git
 **/appsettings.Development.json
-ClientSideNew
 HeartBeatApi

@@ -26,6 +26,8 @@ services:
         sync: false
       - key: Storage__Bucket
         sync: false
+      - key: Storage__Region
+        sync: false
       - key: Storage__AccessKey
         sync: false
       - key: Storage__SecretKey

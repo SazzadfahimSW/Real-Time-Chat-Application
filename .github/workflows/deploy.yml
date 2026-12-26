@@ -19,6 +19,9 @@ jobs:
       - name: Build API
         run: dotnet build UserRegistration/UserRegistration.csproj -c Release --nologo
 
+      - name: Test API
+        run: dotnet test UserRegistration.Tests/UserRegistration.Tests.csproj -c Release --nologo
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -29,13 +32,17 @@ jobs:
         working-directory: client
         run: npm ci
 
+      - name: Test client
+        working-directory: client
+        run: npx ng test --watch=false --browsers=ChromeHeadless
+
       - name: Build client
         working-directory: client
         run: npx ng build --configuration production
 
   deploy:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Render deploy

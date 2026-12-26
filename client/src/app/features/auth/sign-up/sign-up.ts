@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChatApi } from '../../../data/chat-api';
 import { DateOfBirth } from '../../../shared/date-of-birth';
 import { minimumAge, passwordStrength } from '../../../shared/validators';
@@ -15,6 +15,9 @@ export class SignUp {
   private readonly api = inject(ChatApi);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
 
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -66,7 +69,9 @@ export class SignUp {
     this.error.set(null);
 
     this.api.register(this.form.getRawValue()).subscribe({
-      next: () => void this.router.navigate(['/sign-in']),
+      next: () => void this.router.navigate(['/sign-in'], {
+        queryParams: this.returnUrl ? { returnUrl: this.returnUrl } : {}
+      }),
       error: err => {
         this.busy.set(false);
         this.error.set(

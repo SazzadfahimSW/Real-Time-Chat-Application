@@ -40,6 +40,7 @@ export interface Conversation {
   kind: ConversationKind;
   title: string;
   members: string[];
+  createdBy: string;
   lastMessage: string;
   lastFrom: string;
   lastFromMe: boolean;
@@ -68,19 +69,6 @@ export interface UploadTicket {
   contentType: string;
   expiresAt: string;
 }
-export interface Conversation {
-  id: string;
-  kind: ConversationKind;
-  title: string;
-  members: string[];
-  createdBy: string;
-  lastMessage: string;
-  lastFrom: string;
-  lastFromMe: boolean;
-  sentAt: string | null;
-  unread: number;
-}
-
 export interface Invite {
   token: string;
   createdAt: string;

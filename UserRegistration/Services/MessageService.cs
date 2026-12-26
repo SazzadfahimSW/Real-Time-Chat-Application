@@ -19,38 +19,6 @@ namespace UserRegistration.Services
 
         public IMongoCollection<Message> Messages() => _messages;
 
-        public async Task<Message> AppendAsync(
-            string conversationId, string from, string text, string? clientMessageId)
-        {
-            var message = new Message
-            {
-                ConversationId = conversationId,
-                From = from,
-                Text = text,
-                SentAt = DateTime.UtcNow,
-                ClientMessageId = string.IsNullOrWhiteSpace(clientMessageId)
-                    ? Guid.NewGuid().ToString("N")
-                    : clientMessageId
-            };
-
-            try
-            {
-                await _messages.InsertOneAsync(message);
-                return message;
-            }
-            catch (MongoWriteException ex)
-                when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
-            {
-                var existing = await _messages
-                    .Find(Builders<Message>.Filter.And(
-                        Builders<Message>.Filter.Eq(x => x.ConversationId, conversationId),
-                        Builders<Message>.Filter.Eq(x => x.ClientMessageId, message.ClientMessageId)))
-                    .FirstOrDefaultAsync();
-
-                return existing ?? message;
-            }
-        }
-
         public async Task<List<Message>> LatestPerConversationAsync(IEnumerable<string> conversationIds)
         {
             var ids = conversationIds.ToList();
@@ -163,7 +131,8 @@ namespace UserRegistration.Services
                 .FirstOrDefaultAsync();
         }
         public async Task<Message> AppendAsync(
-            string conversationId, string from, string text, string? clientMessageId, Attachment? attachment)
+            string conversationId, string from, string text, string? clientMessageId,
+            Attachment? attachment = null)
         {
             var message = new Message
             {

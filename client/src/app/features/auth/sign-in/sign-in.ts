@@ -1,8 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ChatApi } from '../../../data/chat-api';
 import { Session } from '../../../core/session';
+import { safeReturnUrl } from '../../../core/return-url';
 import { AuthLayout } from '../auth-layout';
 
 @Component({
@@ -15,6 +16,9 @@ export class SignIn {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
 
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -48,7 +52,7 @@ export class SignIn {
     this.api.login(userName, password).subscribe({
       next: tokens => {
         this.session.start(tokens);
-        void this.router.navigate(['/chat']);
+        void this.router.navigateByUrl(safeReturnUrl(this.returnUrl));
       },
       error: err => {
         this.busy.set(false);
