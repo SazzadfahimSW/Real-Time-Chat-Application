@@ -118,6 +118,9 @@ namespace UserRegistration.Hubs
         private async Task<Attachment> VerifyAttachmentAsync(
             string conversationId, AttachmentDto attachment)
         {
+            if (!_storage.IsConfigured)
+                throw new HubException("Attachments are unavailable right now");
+
             if (StorageService.ConversationOf(attachment.Key) != conversationId)
                 throw new HubException("Attachment does not belong to this conversation");
 

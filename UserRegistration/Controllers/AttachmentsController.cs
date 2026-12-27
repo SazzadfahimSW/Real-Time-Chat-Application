@@ -32,6 +32,10 @@ namespace UserRegistration.Controllers
 
             if (string.IsNullOrEmpty(me)) return Unauthorized();
 
+            if (!_storage.IsConfigured)
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    new { message = "Attachments are unavailable right now." });
+
             if (await _conversations.GetIfMemberAsync(request.ConversationId, me) is null)
                 return NotFound();
 
@@ -59,6 +63,10 @@ namespace UserRegistration.Controllers
             var me = User.Identity?.Name;
 
             if (string.IsNullOrEmpty(me)) return Unauthorized();
+
+            if (!_storage.IsConfigured)
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    new { message = "Attachments are unavailable right now." });
 
             var conversationId = StorageService.ConversationOf(key);
 

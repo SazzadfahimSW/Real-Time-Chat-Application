@@ -13,6 +13,14 @@ namespace UserRegistration.Services
 
         public async Task StartAsync(CancellationToken cancellationToken)
         {
+            if (!_storage.IsConfigured)
+            {
+                _logger.LogWarning(
+                    "Object storage is not configured; attachments are disabled");
+
+                return;
+            }
+
             try
             {
                 await _storage.EnsureBucketAsync(cancellationToken);

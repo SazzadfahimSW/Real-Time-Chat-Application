@@ -6,6 +6,7 @@ import { ChatHub } from '../../data/chat-hub';
 import { Session } from '../../core/session';
 import { Toasts } from '../../core/toasts';
 import { MessageLog } from '../../domain/message-log';
+import { uploadErrorMessage } from '../../domain/upload-error';
 import { AttachmentInfo, ChatMessage, Conversation, ConversationView } from '../../domain/models';
 
 @Injectable()
@@ -17,6 +18,7 @@ export class ChatStore {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly logs = new Map<string, MessageLog>();
+  private readonly historyLoaded = new Set<string>();
   private readonly pending: ChatMessage[] = [];
 
   private catchingUp = false;
@@ -126,12 +128,13 @@ export class ChatStore {
     const log = this.logFor(conversationId);
 
     try {
-      if (log.size === 0) {
+      if (!this.historyLoaded.has(conversationId)) {
         const page = await firstValueFrom(this.api.history(conversationId, 50, null));
 
         log.addMany(page.items);
         this.olderCursor.set(page.nextCursor);
         this.hasOlder.set(page.hasMore);
+        this.historyLoaded.add(conversationId);
       }
     } catch {
       this.error.set('Could not load this conversation.');
@@ -308,8 +311,8 @@ export class ChatStore {
           size: file.size,
           isImage: file.type.startsWith('image/')
         };
-      } catch {
-        this.error.set('Upload failed.');
+      } catch (failure: unknown) {
+        this.error.set(uploadErrorMessage(failure));
         this.uploading.set(false);
         return;
       }
